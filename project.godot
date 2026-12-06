@@ -11,8 +11,8 @@ config_version=5
 [application]
 
 config/name="BurgerCorp"
-config/description="Prototipo MVP v1.4 - Simulador de cadena de comida rapida y satira corporativa para iOS (Portrait) y Web."
-config/version="1.4"
+config/description="Prototipo MVP v1.5 - Tableros 2D interactivos para iOS (Portrait) y Web."
+config/version="1.5"
 run/main_scene="res://scenes/main/main.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
 config/icon="res://icon.svg"

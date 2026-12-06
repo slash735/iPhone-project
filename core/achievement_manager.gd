@@ -1,7 +1,7 @@
 extends Node
-## Autoload ligero para rastreo de logros estilo consola.
+## Autoload ligero para rastreo de logros estilo consola (v1.5).
 ## Escucha senales de SimulationEngine sin acoplarse a la UI ni a las estaciones.
-## Preparado para sincronizar con Apple Game Center en fases futuras de iOS.
+## Preparado para sincronizar con Apple Game Center en iOS.
 
 signal achievement_unlocked(achievement: Dictionary)
 
@@ -25,19 +25,19 @@ func _register_default_achievements() -> void:
 			"id": "ach_ultra_additives",
 			"game_center_id": "com.burgercorp.ach.ultra_additives",
 			"title": "Sabor Quimico",
-			"description": "Activa el engorde Ultra-Aditivos en la granja.",
+			"description": "Activa los Aditivos Quimicos en la granja.",
+		},
+		{
+			"id": "ach_mix_sick",
+			"game_center_id": "com.burgercorp.ach.mix_sick",
+			"title": "Nadie se Dara Cuenta",
+			"description": "Mezcla un lote enfermo en la planta de procesamiento.",
 		},
 		{
 			"id": "ach_first_dilemma",
 			"game_center_id": "com.burgercorp.ach.first_dilemma",
 			"title": "Decision Ejecutiva",
 			"description": "Resuelve tu primer dilema de un asesor corporativo.",
-		},
-		{
-			"id": "ach_clean_audit",
-			"game_center_id": "com.burgercorp.ach.clean_audit",
-			"title": "Manos Limpias",
-			"description": "Ejecuta una auditoria sanitaria de emergencia.",
 		},
 		{
 			"id": "ach_margin_4k",
@@ -104,13 +104,8 @@ func unlock(achievement_id: String, current_day: int = -1) -> bool:
 
 
 func _sync_to_game_center(_game_center_id: String) -> void:
-	# Punto de integracion para plugin nativo de Apple Game Center en iOS.
 	pass
 
-
-# ==============================================================================
-# LISTENERS DE EVENTOS DE SIMULACION
-# ==============================================================================
 
 func _on_tick_completed(day: int, state: GameState) -> void:
 	if day >= 2:
@@ -121,10 +116,10 @@ func _on_tick_completed(day: int, state: GameState) -> void:
 
 func _on_player_action(action_id: String, payload: Dictionary) -> void:
 	var day: int = SimulationEngine.state.day
-	if action_id == "set_growth_intensity" and int(payload.get("level", 1)) == 3:
+	if action_id == "toggle_additives" and bool(payload.get("enabled", false)):
 		unlock("ach_ultra_additives", day)
-	elif action_id == "run_sanitary_audit":
-		unlock("ach_clean_audit", day)
+	elif action_id == "plant_mix_sick":
+		unlock("ach_mix_sick", day)
 
 
 func _on_dilemma_resolved(_dilemma_id: String, _choice_index: int) -> void:

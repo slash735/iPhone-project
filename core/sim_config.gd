@@ -1,9 +1,9 @@
 class_name SimConfig
 extends RefCounted
-## Constantes centralizadas de balance y parametros del MVP (v1.4).
+## Constantes centralizadas de balance y parametros de BurgerCorp (v1.5).
 
 const APP_NAME: String = "BurgerCorp"
-const APP_VERSION: String = "1.4"
+const APP_VERSION: String = "1.5"
 const DEFAULT_MISSION_PATH: String = "res://data/missions/mission_01.json"
 
 # --- Reloj ---
@@ -13,88 +13,65 @@ const BASE_TICK_SECONDS: float = 2.0
 const START_MONEY: float = 2500.0
 const START_REPUTATION: float = 65.0
 const START_SANITARY_RISK: float = 10.0
-const START_FEED: float = 80.0
-const START_CATTLE: int = 12
-const START_SOIL_HEALTH: float = 85.0
-const START_RAW_MEAT: float = 30.0
-const START_PROCESSED: float = 35.0
+const START_FEED: float = 60.0
+const START_PROCESSED: float = 28.0
 const START_MENU_PRICE: float = 6.5
-const START_SATISFACTION: float = 70.0
-const START_GROWTH_INTENSITY: int = 1
-const START_LINE_SPEED: int = 1
-const START_QC_LEVEL: int = 0
-const START_STAFF_LEVEL: int = 2
-const START_MARKETING_LEVEL: int = 0
-const START_PR_LEVEL: int = 0
+const START_SATISFACTION: float = 72.0
 
 # --- Condiciones de fin de partida ---
 const BANKRUPTCY_LIMIT: float = -500.0
 const MAX_SANITARY_RISK: float = 100.0
-const VICTORY_MONEY: float = 20000.0
-const VICTORY_MIN_REPUTATION: float = 50.0
-const VICTORY_DAYS: int = 60
+const VICTORY_MONEY: float = 5500.0
+const VICTORY_MIN_REPUTATION: float = 55.0
+const VICTORY_DAYS: int = 30
 
-# --- 1. Granja ---
-const BASE_FEED_PRODUCTION: float = 32.0
-const FEED_PER_CATTLE: float = 2.2
-const BASE_MEAT_YIELD_PER_CATTLE: float = 2.5
-const MIN_CATTLE: int = 1
-const MAX_CATTLE: int = 50
-const CATTLE_BUY_COST: float = 140.0
-const CATTLE_SELL_VALUE: float = 75.0
-const CATTLE_DAILY_UPKEEP: float = 1.5
-const FEED_PACK_AMOUNT: float = 50.0
-const FEED_PACK_COST: float = 95.0
+# --- 1. Granja (Tablero 3x2 de 6 parcelas) ---
+const FARM_PLOT_COUNT: int = 6
+const PLOT_CLEAR_FOREST_COST: float = 80.0
+const PLOT_CLEAR_FOREST_REP_HIT: float = 4.0
+const PLOT_PLANT_CROP_COST: float = 60.0
+const PLOT_BUILD_PASTURE_COST: float = 150.0
+const PLOT_RECOVER_DEAD_COST: float = 90.0
+const PLOT_DAILY_OPEX: float = 12.0
+const ADDITIVES_DAILY_OPEX: float = 55.0
+const CROP_FEED_YIELD: float = 15.0
+const PASTURE_FEED_NEED: float = 10.0
+const FEED_PACK_AMOUNT: float = 45.0
+const FEED_PACK_COST: float = 85.0
 
-# Indices 0..2 corresponden a growth_intensity 1..3
-const GROWTH_LABELS: Array = ["Estandar", "Intensivo", "Ultra-Aditivos"]
-const GROWTH_MULTIPLIERS: Array = [1.0, 1.45, 2.0]
-const GROWTH_SOIL_DELTA: Array = [1.0, -2.5, -5.5]
-const GROWTH_RISK_DELTA: Array = [0.0, 1.5, 4.0]
-const GROWTH_OPEX: Array = [45.0, 85.0, 140.0]
+# --- 2. Planta (4 lotes en banda transportadora) ---
+const PLANT_SLOT_COUNT: int = 4
+const PLANT_NORMAL_OPEX: float = 35.0
+const PLANT_TURBO_OPEX: float = 80.0
+const HEALTHY_BATCH_BURGERS: float = 16.0
+const MIXED_SICK_BURGERS: float = 12.0
+const DISCARD_SICK_COST: float = 40.0
+const DISCARD_SICK_RISK_RELIEF: float = 5.0
+const MIX_SICK_RISK_PENALTY: float = 12.0
 
-# --- 2. Planta de Procesamiento ---
-# Indices 0..2 corresponden a line_speed 1..3
-const PLANT_SPEED_LABELS: Array = ["Normal", "Acelerada", "Al Limite"]
-const PLANT_CAPACITIES: Array = [32.0, 58.0, 90.0]
-const PLANT_SPEED_RISK: Array = [0.6, 2.5, 5.5]
-const PLANT_SPEED_OPEX: Array = [55.0, 105.0, 175.0]
-const PLANT_WASTE_RATE: Array = [0.0, 0.06, 0.14]
-
-# Indices 0..2 corresponden a qc_level 0..2
-const QC_LABELS: Array = ["Sin QC", "Basico", "Estricto"]
-const QC_RISK_MITIGATION: Array = [0.0, 2.2, 4.8]
-const QC_OPEX: Array = [0.0, 60.0, 135.0]
-const RAW_SAFE_BUFFER: float = 45.0
-const RAW_SPOILAGE_RATE: float = 0.08
-
-# --- 3. Restaurante ---
-const BASE_DEMAND: float = 55.0
+# --- 3. Restaurante (3 puestos de empleados + fila) ---
+const WORKER_COUNT: int = 3
+const WORKER_HIRE_COST: float = 120.0
+const WORKER_DAILY_OPEX: float = 25.0
+const WORKER_BONUS_COST: float = 35.0
+const WORKER_ACTIVE_CAPACITY: int = 16
+const WORKER_SLACK_CAPACITY: int = 5
+const BASE_DEMAND: float = 42.0
+const MARKETING_DEMAND_BONUS: float = 22.0
 const REFERENCE_PRICE: float = 6.5
 const MIN_MENU_PRICE: float = 4.0
-const MAX_MENU_PRICE: float = 12.0
+const MAX_MENU_PRICE: float = 11.0
 const PRICE_STEP: float = 0.5
-const PROCESSED_SAFE_BUFFER: float = 60.0
-const PROCESSED_SPOILAGE_RATE: float = 0.06
 
-# Indices 0..3 corresponden a staff_level 1..4
-const STAFF_LABELS: Array = ["Minimo", "Turno Base", "Reforzado", "Full Equipo"]
-const STAFF_CAPACITIES: Array = [25.0, 45.0, 72.0, 105.0]
-const STAFF_OPEX: Array = [45.0, 85.0, 145.0, 220.0]
+# --- 4. Corporativo / Oficina (4 acciones directas) ---
+const MARKETING_DAILY_OPEX: float = 60.0
+const SANITARY_AUDIT_COST: float = 260.0
+const SANITARY_AUDIT_RISK_RELIEF: float = 20.0
+const LOBBY_BRIBE_COST: float = 220.0
+const LOBBY_HEAT_RELIEF: float = 45.0
+const LOBBY_REP_HIT: float = 4.0
+const GREENWASH_COST: float = 240.0
+const GREENWASH_REP_GAIN: float = 14.0
 
-# --- 4. Corporativo / PR ---
-# Indices 0..3 corresponden a marketing_level 0..3
-const MARKETING_LABELS: Array = ["Apagado", "Volantes", "Redes", "Campana Total"]
-const MARKETING_DEMAND_BONUS: Array = [0.0, 18.0, 38.0, 62.0]
-const MARKETING_OPEX: Array = [0.0, 55.0, 125.0, 215.0]
-
-# Indices 0..3 corresponden a pr_level 0..3
-const PR_LABELS: Array = ["Ninguno", "Vocero", "Agencia PR", "Lobby Elite"]
-const PR_REP_BONUS: Array = [0.0, 1.0, 2.4, 4.2]
-const PR_HEAT_REDUCTION: Array = [0.0, 1.5, 3.5, 6.0]
-const PR_OPEX: Array = [0.0, 55.0, 130.0, 225.0]
-
-const SANITARY_AUDIT_COST: float = 320.0
-const SANITARY_AUDIT_REDUCTION: float = 18.0
-const INSPECTION_FINE_BASE: float = 650.0
-const INSPECTION_REP_PENALTY: float = 14.0
+const INSPECTION_FINE_BASE: float = 600.0
+const INSPECTION_REP_PENALTY: float = 12.0

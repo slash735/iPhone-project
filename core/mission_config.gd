@@ -13,9 +13,6 @@ extends Resource
 @export var start_reputation: float = SimConfig.START_REPUTATION
 @export var start_sanitary_risk: float = SimConfig.START_SANITARY_RISK
 @export var start_feed: float = SimConfig.START_FEED
-@export var start_cattle: int = SimConfig.START_CATTLE
-@export var start_soil_health: float = SimConfig.START_SOIL_HEALTH
-@export var start_raw_meat: float = SimConfig.START_RAW_MEAT
 @export var start_processed: float = SimConfig.START_PROCESSED
 @export var start_menu_price: float = SimConfig.START_MENU_PRICE
 @export var start_satisfaction: float = SimConfig.START_SATISFACTION
@@ -69,9 +66,6 @@ static func from_json(path: String) -> MissionConfig:
 	cfg.start_reputation = float(initial.get("reputation", cfg.start_reputation))
 	cfg.start_sanitary_risk = float(initial.get("sanitary_risk", cfg.start_sanitary_risk))
 	cfg.start_feed = float(initial.get("feed_stock", cfg.start_feed))
-	cfg.start_cattle = int(initial.get("cattle_count", cfg.start_cattle))
-	cfg.start_soil_health = float(initial.get("soil_health", cfg.start_soil_health))
-	cfg.start_raw_meat = float(initial.get("raw_meat_stock", cfg.start_raw_meat))
 	cfg.start_processed = float(initial.get("processed_units", cfg.start_processed))
 	cfg.start_menu_price = float(initial.get("menu_price", cfg.start_menu_price))
 	cfg.start_satisfaction = float(initial.get("satisfaction", cfg.start_satisfaction))
