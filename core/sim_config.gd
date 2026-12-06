@@ -1,9 +1,9 @@
 class_name SimConfig
 extends RefCounted
-## Constantes centralizadas de balance y parametros del MVP (v1.3).
+## Constantes centralizadas de balance y parametros del MVP (v1.4).
 
 const APP_NAME: String = "BurgerCorp"
-const APP_VERSION: String = "1.3"
+const APP_VERSION: String = "1.4"
 const DEFAULT_MISSION_PATH: String = "res://data/missions/mission_01.json"
 
 # --- Reloj ---
@@ -47,24 +47,24 @@ const FEED_PACK_AMOUNT: float = 50.0
 const FEED_PACK_COST: float = 95.0
 
 # Indices 0..2 corresponden a growth_intensity 1..3
-const GROWTH_LABELS := PackedStringArray(["Estandar", "Intensivo", "Ultra-Aditivos"])
-const GROWTH_MULTIPLIERS := PackedFloat32Array([1.0, 1.45, 2.0])
-const GROWTH_SOIL_DELTA := PackedFloat32Array([1.0, -2.5, -5.5])
-const GROWTH_RISK_DELTA := PackedFloat32Array([0.0, 1.5, 4.0])
-const GROWTH_OPEX := PackedFloat32Array([45.0, 85.0, 140.0])
+const GROWTH_LABELS: Array = ["Estandar", "Intensivo", "Ultra-Aditivos"]
+const GROWTH_MULTIPLIERS: Array = [1.0, 1.45, 2.0]
+const GROWTH_SOIL_DELTA: Array = [1.0, -2.5, -5.5]
+const GROWTH_RISK_DELTA: Array = [0.0, 1.5, 4.0]
+const GROWTH_OPEX: Array = [45.0, 85.0, 140.0]
 
 # --- 2. Planta de Procesamiento ---
 # Indices 0..2 corresponden a line_speed 1..3
-const PLANT_SPEED_LABELS := PackedStringArray(["Normal", "Acelerada", "Al Limite"])
-const PLANT_CAPACITIES := PackedFloat32Array([32.0, 58.0, 90.0])
-const PLANT_SPEED_RISK := PackedFloat32Array([0.6, 2.5, 5.5])
-const PLANT_SPEED_OPEX := PackedFloat32Array([55.0, 105.0, 175.0])
-const PLANT_WASTE_RATE := PackedFloat32Array([0.0, 0.06, 0.14])
+const PLANT_SPEED_LABELS: Array = ["Normal", "Acelerada", "Al Limite"]
+const PLANT_CAPACITIES: Array = [32.0, 58.0, 90.0]
+const PLANT_SPEED_RISK: Array = [0.6, 2.5, 5.5]
+const PLANT_SPEED_OPEX: Array = [55.0, 105.0, 175.0]
+const PLANT_WASTE_RATE: Array = [0.0, 0.06, 0.14]
 
 # Indices 0..2 corresponden a qc_level 0..2
-const QC_LABELS := PackedStringArray(["Sin QC", "Basico", "Estricto"])
-const QC_RISK_MITIGATION := PackedFloat32Array([0.0, 2.2, 4.8])
-const QC_OPEX := PackedFloat32Array([0.0, 60.0, 135.0])
+const QC_LABELS: Array = ["Sin QC", "Basico", "Estricto"]
+const QC_RISK_MITIGATION: Array = [0.0, 2.2, 4.8]
+const QC_OPEX: Array = [0.0, 60.0, 135.0]
 const RAW_SAFE_BUFFER: float = 45.0
 const RAW_SPOILAGE_RATE: float = 0.08
 
@@ -78,21 +78,21 @@ const PROCESSED_SAFE_BUFFER: float = 60.0
 const PROCESSED_SPOILAGE_RATE: float = 0.06
 
 # Indices 0..3 corresponden a staff_level 1..4
-const STAFF_LABELS := PackedStringArray(["Minimo", "Turno Base", "Reforzado", "Full Equipo"])
-const STAFF_CAPACITIES := PackedFloat32Array([25.0, 45.0, 72.0, 105.0])
-const STAFF_OPEX := PackedFloat32Array([45.0, 85.0, 145.0, 220.0])
+const STAFF_LABELS: Array = ["Minimo", "Turno Base", "Reforzado", "Full Equipo"]
+const STAFF_CAPACITIES: Array = [25.0, 45.0, 72.0, 105.0]
+const STAFF_OPEX: Array = [45.0, 85.0, 145.0, 220.0]
 
 # --- 4. Corporativo / PR ---
 # Indices 0..3 corresponden a marketing_level 0..3
-const MARKETING_LABELS := PackedStringArray(["Apagado", "Volantes", "Redes", "Campana Total"])
-const MARKETING_DEMAND_BONUS := PackedFloat32Array([0.0, 18.0, 38.0, 62.0])
-const MARKETING_OPEX := PackedFloat32Array([0.0, 55.0, 125.0, 215.0])
+const MARKETING_LABELS: Array = ["Apagado", "Volantes", "Redes", "Campana Total"]
+const MARKETING_DEMAND_BONUS: Array = [0.0, 18.0, 38.0, 62.0]
+const MARKETING_OPEX: Array = [0.0, 55.0, 125.0, 215.0]
 
 # Indices 0..3 corresponden a pr_level 0..3
-const PR_LABELS := PackedStringArray(["Ninguno", "Vocero", "Agencia PR", "Lobby Elite"])
-const PR_REP_BONUS := PackedFloat32Array([0.0, 1.0, 2.4, 4.2])
-const PR_HEAT_REDUCTION := PackedFloat32Array([0.0, 1.5, 3.5, 6.0])
-const PR_OPEX := PackedFloat32Array([0.0, 55.0, 130.0, 225.0])
+const PR_LABELS: Array = ["Ninguno", "Vocero", "Agencia PR", "Lobby Elite"]
+const PR_REP_BONUS: Array = [0.0, 1.0, 2.4, 4.2]
+const PR_HEAT_REDUCTION: Array = [0.0, 1.5, 3.5, 6.0]
+const PR_OPEX: Array = [0.0, 55.0, 130.0, 225.0]
 
 const SANITARY_AUDIT_COST: float = 320.0
 const SANITARY_AUDIT_REDUCTION: float = 18.0
