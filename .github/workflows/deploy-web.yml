@@ -76,6 +76,23 @@ jobs:
           for f in index.html index.js index.wasm index.pck; do
             test -f "build/web/$f" || { echo "Error: falta build/web/$f"; exit 1; }
           done
+          python3 - <<'PYEOF'
+          import os, json, re
+          sha = os.environ.get("GITHUB_SHA", "dev")[:8]
+          p = "build/web/index.html"
+          html = open(p, "r", encoding="utf-8").read()
+          html = html.replace('<script src="index.js"></script>', f'<script src="index.js?v={sha}"></script>')
+          m = re.search(r"const GODOT_CONFIG = (\{.*?\});", html)
+          if m:
+              cfg = json.loads(m.group(1))
+              pck_name = f"index.pck?v={sha}"
+              cfg["mainPack"] = pck_name
+              if "fileSizes" in cfg and "index.pck" in cfg["fileSizes"]:
+                  cfg["fileSizes"][pck_name] = cfg["fileSizes"]["index.pck"]
+              html = html[:m.start(1)] + json.dumps(cfg, separators=(",", ":")) + html[m.end(1):]
+          open(p, "w", encoding="utf-8").write(html)
+          print("Applied cache-busting tag:", sha)
+          PYEOF
           touch build/web/.nojekyll
           ls -lh build/web
 

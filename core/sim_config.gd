@@ -1,9 +1,9 @@
 class_name SimConfig
 extends RefCounted
-## Constantes centralizadas de balance y parametros de BurgerCorp (v1.6).
+## Constantes centralizadas de balance y parametros de BurgerCorp (v1.7).
 
 const APP_NAME: String = "BurgerCorp"
-const APP_VERSION: String = "1.6"
+const APP_VERSION: String = "1.7"
 const DEFAULT_MISSION_PATH: String = "res://data/missions/mission_01.json"
 
 # --- Reloj ---

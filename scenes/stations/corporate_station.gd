@@ -1,6 +1,6 @@
 class_name CorporateStation
-extends VBoxContainer
-## Estacion 4 (v1.6): Oficina HQ 2D + Bottom Sheet de Marketing, PR y Lobbying.
+extends Control
+## Estacion 4 (v1.7): Fondo ilustrado de Oficina HQ + tarjetas de Marketing, PR y Lobbying.
 
 signal sheet_requested(title: String, subtitle: String, actions: Array)
 
@@ -17,15 +17,28 @@ var _actions_btn: Button
 func _ready() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_theme_constant_override("separation", 8)
+	clip_contents = true
+
+	var vbox := VBoxContainer.new()
+	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vbox.add_theme_constant_override("separation", 8)
+	add_child(vbox)
+
+	var top_panel := PanelContainer.new()
+	var top_st := StyleBoxFlat.new()
+	top_st.bg_color = Color(0.07, 0.09, 0.13, 0.84)
+	top_st.set_corner_radius_all(8)
+	top_st.set_content_margin_all(8)
+	top_panel.add_theme_stylebox_override("panel", top_st)
+	vbox.add_child(top_panel)
 
 	var top_box := VBoxContainer.new()
 	top_box.add_theme_constant_override("separation", 4)
-	add_child(top_box)
+	top_panel.add_child(top_box)
 
 	_finance_label = Label.new()
 	_finance_label.add_theme_font_size_override("font_size", 13)
-	_finance_label.modulate = Color(0.84, 0.90, 0.96)
+	_finance_label.modulate = Color(0.90, 0.94, 0.98)
 	top_box.add_child(_finance_label)
 
 	var heat_row := HBoxContainer.new()
@@ -35,7 +48,7 @@ func _ready() -> void:
 	h_title.text = "Presion de Inspeccion Sanitaria"
 	h_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h_title.add_theme_font_size_override("font_size", 12)
-	h_title.modulate = Color(0.95, 0.72, 0.45)
+	h_title.modulate = Color(0.98, 0.74, 0.44)
 	heat_row.add_child(h_title)
 
 	_heat_label = Label.new()
@@ -57,14 +70,13 @@ func _ready() -> void:
 	_heat_bar.add_theme_stylebox_override("fill", fill)
 	top_box.add_child(_heat_bar)
 
-	# 2x2 Departamentos interactivos HQ
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
-	add_child(grid)
+	vbox.add_child(grid)
 
 	_mkt_tile = _create_tile("megaphone", Color(0.24, 0.60, 0.94), "Marketing", "$60/dia | +Demanda")
 	_mkt_tile.pressed.connect(_open_corp_sheet)
@@ -94,14 +106,25 @@ func _ready() -> void:
 	_actions_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_actions_btn.add_theme_font_size_override("font_size", 14)
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.32, 0.30, 0.56)
+	st.bg_color = Color(0.28, 0.26, 0.56, 0.94)
+	st.border_color = Color(0.62, 0.56, 0.94)
+	st.set_border_width_all(1)
 	st.set_corner_radius_all(10)
-	st.set_content_margin_all(8)
 	_actions_btn.add_theme_stylebox_override("normal", st)
 	_actions_btn.add_theme_stylebox_override("hover", st)
 	_actions_btn.add_theme_stylebox_override("pressed", st)
 	_actions_btn.pressed.connect(_open_corp_sheet)
-	add_child(_actions_btn)
+	vbox.add_child(_actions_btn)
+
+
+func _draw() -> void:
+	var rect := Rect2(Vector2.ZERO, size)
+	var bg: Texture2D = ArtAssets.get_tex("corporate_bg")
+	if bg != null:
+		ArtAssets.draw_tex_cover(self, bg, rect)
+		draw_rect(rect, Color(0.05, 0.06, 0.10, 0.45))
+	else:
+		draw_rect(rect, Color(0.12, 0.13, 0.18))
 
 
 func _create_tile(icon_key: String, accent: Color, title_s: String, sub_s: String) -> CorpDeskTile:
@@ -192,7 +215,7 @@ class CorpDeskTile extends Button:
 	func _ready() -> void:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 126)
+		custom_minimum_size = Vector2(0, 120)
 		flat = true
 
 		_icon = IconBadge.new()
@@ -213,9 +236,9 @@ class CorpDeskTile extends Button:
 
 	func _draw() -> void:
 		var rect := Rect2(Vector2.ZERO, size)
-		var bg: Color = accent.darkened(0.55) if is_active else Color(0.15, 0.18, 0.25)
+		var bg: Color = Color(accent.r * 0.45, accent.g * 0.45, accent.b * 0.45, 0.88) if is_active else Color(0.09, 0.11, 0.16, 0.82)
 		draw_rect(rect, bg)
 		var font: Font = ThemeDB.fallback_font
 		draw_string(font, Vector2(8, size.y - 30), title_txt, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 13, Color(0.96, 0.97, 1.0))
-		draw_string(font, Vector2(8, size.y - 12), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 11, Color(0.76, 0.82, 0.90))
-		draw_rect(rect.grow(-1.5), accent if is_active else Color(0.24, 0.28, 0.36), false, 3.0 if is_active else 1.5)
+		draw_string(font, Vector2(8, size.y - 12), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 11, Color(0.80, 0.86, 0.94))
+		draw_rect(rect.grow(-1.5), accent if is_active else Color(0.28, 0.34, 0.44), false, 3.0 if is_active else 1.5)

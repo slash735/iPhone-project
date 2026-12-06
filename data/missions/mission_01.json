@@ -30,7 +30,7 @@
       "id": "d_m01_recycled_oil",
       "advisor_name": "Lic. Romulo",
       "advisor_role": "Finanzas",
-      "advisor_icon": "briefcase",
+      "advisor_icon": "advisor_finance",
       "title": "Aceite Reciclado",
       "description": "Nos venden aceite industrial a mitad de precio. Con extra sal nadie notara el sabor.",
       "trigger": {
@@ -61,7 +61,7 @@
       "id": "d_m01_viral_challenge",
       "advisor_name": "Toby",
       "advisor_role": "PR y Marketing",
-      "advisor_icon": "megaphone",
+      "advisor_icon": "advisor_pr",
       "title": "Reto Viral de Combos",
       "description": "Un influencer quiere patrocinio para el reto de 10 combos o criticara el local.",
       "trigger": {
@@ -88,9 +88,9 @@
     },
     {
       "id": "d_m01_soil_boost",
-      "advisor_name": "Ing. Pardo",
-      "advisor_role": "Planta y Granja",
-      "advisor_icon": "farm",
+      "advisor_name": "Ing. Vega",
+      "advisor_role": "Jefa de Planta",
+      "advisor_icon": "advisor_plant",
       "title": "Quimico para el Suelo",
       "description": "El suelo esta agotado. Aplicamos quimico barato o invertimos en abono limpio?",
       "trigger": {
@@ -121,9 +121,9 @@
     },
     {
       "id": "d_m01_inspection_visit",
-      "advisor_name": "Inspector Morales",
-      "advisor_role": "Sanidad",
-      "advisor_icon": "warning",
+      "advisor_name": "Jefa de Planta",
+      "advisor_role": "Alerta Sanitaria",
+      "advisor_icon": "advisor_plant",
       "title": "Inspeccion Sorpresa",
       "description": "Detectamos fallas en planta. Aceptas acuerdo discreto o pagas multa oficial?",
       "trigger": {

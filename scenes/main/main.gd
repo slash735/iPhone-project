@@ -55,6 +55,7 @@ var _risk_fill_style: StyleBoxFlat
 var _style_panel: StyleBoxFlat
 var _style_btn_normal: StyleBoxFlat
 var _style_btn_active: StyleBoxFlat
+var _splash_overlay: ColorRect
 
 
 func _ready() -> void:
@@ -66,6 +67,7 @@ func _ready() -> void:
 
 	_bottom_sheet = BottomSheet.new()
 	_sheet_layer.add_child(_bottom_sheet)
+	_build_splash_overlay()
 
 	_restart_btn.pressed.connect(_on_restart_pressed)
 	_apply_button_style(_restart_btn, _style_btn_active)
@@ -84,10 +86,72 @@ func _ready() -> void:
 
 	_select_tab(StationTab.FARM)
 	_on_state_changed(SimulationEngine.state)
+	SimulationEngine.set_speed(0)
 	_on_speed_changed(SimulationEngine.speed_multiplier)
 
 	if SimulationEngine.active_dilemma != null:
 		_on_dilemma_triggered(SimulationEngine.active_dilemma)
+
+
+func _build_splash_overlay() -> void:
+	_splash_overlay = ColorRect.new()
+	_splash_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_splash_overlay.color = Color(0.05, 0.06, 0.09, 0.96)
+	add_child(_splash_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_splash_overlay.add_child(center)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(460, 420)
+	card.add_theme_stylebox_override("panel", _style_panel)
+	center.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 14)
+	card.add_child(vb)
+
+	var logo_tex: Texture2D = ArtAssets.get_tex("logo")
+	if logo_tex != null:
+		var logo_rect := TextureRect.new()
+		logo_rect.texture = logo_tex
+		logo_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo_rect.custom_minimum_size = Vector2(0, 210)
+		vb.add_child(logo_rect)
+
+	var ver_lbl := Label.new()
+	ver_lbl.text = "Version %s  |  %s" % [SimConfig.APP_VERSION, SimulationEngine.state.mission_title]
+	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ver_lbl.add_theme_font_size_override("font_size", 14)
+	ver_lbl.modulate = Color(0.98, 0.82, 0.30)
+	vb.add_child(ver_lbl)
+
+	var goal_lbl := Label.new()
+	goal_lbl.text = SimulationEngine.state.mission_briefing
+	goal_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	goal_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	goal_lbl.add_theme_font_size_override("font_size", 13)
+	goal_lbl.modulate = Color(0.86, 0.90, 0.96)
+	vb.add_child(goal_lbl)
+
+	var play_btn := Button.new()
+	play_btn.text = "Jugar Mision 1"
+	play_btn.custom_minimum_size = Vector2(0, 56)
+	play_btn.add_theme_font_size_override("font_size", 17)
+	var p_st := StyleBoxFlat.new()
+	p_st.bg_color = Color(0.86, 0.22, 0.18)
+	p_st.border_color = Color(0.98, 0.80, 0.24)
+	p_st.set_border_width_all(2)
+	p_st.set_corner_radius_all(12)
+	_apply_button_style(play_btn, p_st)
+	play_btn.pressed.connect(func() -> void:
+		_splash_overlay.visible = false
+		SimulationEngine.set_speed(1)
+	)
+	vb.add_child(play_btn)
 
 
 func _init_styles() -> void:
@@ -413,13 +477,31 @@ func _on_dilemma_triggered(dilemma: DilemmaData) -> void:
 	for child in _advisor_header.get_children():
 		child.queue_free()
 
-	var portrait := IconBadge.new()
-	portrait.custom_minimum_size = Vector2(48, 48)
-	portrait.icon_name = dilemma.advisor_icon
-	portrait.icon_color = Color(0.96, 0.80, 0.30)
-	portrait.show_bg = true
-	portrait.bg_color = Color(0.18, 0.22, 0.32)
-	_advisor_header.add_child(portrait)
+	var adv_tex: Texture2D = ArtAssets.get_tex(dilemma.advisor_icon)
+	if adv_tex != null:
+		var portrait_frame := PanelContainer.new()
+		portrait_frame.custom_minimum_size = Vector2(82, 82)
+		var pf_st := StyleBoxFlat.new()
+		pf_st.bg_color = Color(0.16, 0.20, 0.28)
+		pf_st.border_color = Color(0.96, 0.78, 0.28)
+		pf_st.set_border_width_all(2)
+		pf_st.set_corner_radius_all(12)
+		pf_st.set_content_margin_all(4)
+		portrait_frame.add_theme_stylebox_override("panel", pf_st)
+		var tr := TextureRect.new()
+		tr.texture = adv_tex
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait_frame.add_child(tr)
+		_advisor_header.add_child(portrait_frame)
+	else:
+		var portrait := IconBadge.new()
+		portrait.custom_minimum_size = Vector2(56, 56)
+		portrait.icon_name = dilemma.advisor_icon
+		portrait.icon_color = Color(0.96, 0.80, 0.30)
+		portrait.show_bg = true
+		portrait.bg_color = Color(0.18, 0.22, 0.32)
+		_advisor_header.add_child(portrait)
 
 	var head_col := VBoxContainer.new()
 	head_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL

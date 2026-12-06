@@ -4,6 +4,24 @@ Registro incremental de versiones del proyecto. Cada versión documenta qué se 
 
 ---
 
+## Versión 1.7 — Integración de Arte 2D Ilustrado Completo + Cache-Busting Safari iOS
+
+### Implementado (Nuevo)
+- **Procesamiento e integración del paquete visual (`res://assets/` — 4 fondos + 28 sprites PNG con transparencia optimizados en ~2.0 MB totales):**
+  - `assets/ui/logo_burgercorp.png`: Pantalla inicial de bienvenida con el logo oficial **BURGERCORP - SABOR CORPORATIVO** antes de iniciar el reloj.
+  - `assets/farm/`: Fondo ilustrado (`farm_bg.jpg`), 4 estados de parcela (`plot_empty`, `plot_crop`, `plot_crop_boosted`, `plot_dead`), vacas sanas y enfermas (`cow_healthy_1/2`, `cow_sick_1/2` con croma verde limpio) y botón rápido de camión ganadero (`truck_empty` / `truck_loaded`).
+  - `assets/plant/`: Fondo ilustrado (`plant_bg.jpg`), carne fresca (`meat_fresh`), lote contaminado (`meat_contaminated`), caja *"CARNE AL 100%?"* (`box_packed`) y operario reactivo (`operator_normal` / `operator_alert`).
+  - `assets/restaurant/`: Fondo ilustrado (`restaurant_bg.jpg`), empleados en 3 estados (`worker_happy`, `worker_star` Empleado del Mes, `worker_tired`) y clientes expresivos en fila (`customer_happy`, `customer_waiting`, `customer_angry`).
+  - `assets/corporate/`: Fondo ilustrado de la oficina ejecutiva (`corporate_bg.jpg`).
+  - `assets/advisors/`: Retratos ilustrados de **Lic. Rómulo (Finanzas)**, **Jefa de Planta** y **Toby (PR / Marketing)** en las tarjetas de dilemas.
+- **Gestor central de texturas (`core/art_assets.gd`):** Carga perezosa con caché en memoria y helpers `draw_tex_fit` / `draw_tex_cover`.
+- **Cache-busting automático en GitHub Pages (`.github/workflows/deploy-web.yml`):** Versiona `index.js?v=<commit>` y `mainPack: "index.pck?v=<commit>"` en cada build para que Safari en iPhone siempre cargue la nueva versión al instante.
+
+### Modificado respecto a v1.6
+- `scenes/stations/*.gd`, `scenes/main/main.gd` y `data/missions/mission_01.json`: Reemplazados dibujos geométricos provisionales por los sprites y fondos ilustrados reales manteniendo intactas la simulación de Misión 1, los Bottom Sheets y las alertas críticas.
+
+---
+
 ## Versión 1.6 — Rediseño UI/UX Móvil: Bottom Sheets, HUD Dinámico, Iconografía Vectorial y Alertas Críticas
 
 ### Implementado (Nuevo)

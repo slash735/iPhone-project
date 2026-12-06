@@ -1,6 +1,6 @@
 class_name RestaurantStation
 extends VBoxContainer
-## Estacion 3 (v1.6): Diorama 2D + 3 puestos de empleados + Bottom Sheet del Local.
+## Estacion 3 (v1.7): Fondo ilustrado del Restaurante + clientes expresivos + empleados reales.
 
 signal sheet_requested(title: String, subtitle: String, actions: Array)
 
@@ -31,17 +31,16 @@ func _ready() -> void:
 		staff_row.add_child(tile)
 		_worker_tiles.append(tile)
 
-	# Barra inferior con 2 botones grandes (>= 50px)
 	var bottom_row := HBoxContainer.new()
 	bottom_row.add_theme_constant_override("separation", 8)
 	bottom_row.custom_minimum_size = Vector2(0, 52)
 	add_child(bottom_row)
 
-	_price_btn = _make_btn("Precio: $6.50", Color(0.32, 0.38, 0.52))
+	_price_btn = _make_btn("Precio: $6.50", Color(0.30, 0.36, 0.50))
 	_price_btn.pressed.connect(_open_price_sheet)
 	bottom_row.add_child(_price_btn)
 
-	_actions_btn = _make_btn("Acciones Local", Color(0.68, 0.34, 0.18))
+	_actions_btn = _make_btn("Acciones Local", Color(0.74, 0.24, 0.18))
 	_actions_btn.pressed.connect(func() -> void: _open_local_sheet(-1))
 	bottom_row.add_child(_actions_btn)
 
@@ -100,7 +99,6 @@ func _open_local_sheet(worker_idx: int) -> void:
 	var s: GameState = SimulationEngine.state
 	var actions: Array = []
 
-	# Buscar puesto libre para contratar
 	var free_idx: int = -1
 	if worker_idx >= 0 and worker_idx < s.workers.size() and not bool(s.workers[worker_idx]["hired"]):
 		free_idx = worker_idx
@@ -125,7 +123,6 @@ func _open_local_sheet(worker_idx: int) -> void:
 			"callback": func() -> void: SimulationEngine.restaurant_hire_worker(target_hire),
 		})
 
-	# Si toco a un empleado contratado, opcion rapida de reganar gratis
 	if worker_idx >= 0 and worker_idx < s.workers.size() and bool(s.workers[worker_idx]["hired"]):
 		var target_w: int = worker_idx
 		actions.append({
@@ -207,51 +204,41 @@ class RestaurantDiorama extends Control:
 	var _t: float = 0.0
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(0, 155)
+		custom_minimum_size = Vector2(0, 178)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		clip_contents = true
 
 	func _process(delta: float) -> void:
-		_t += delta * 3.0
+		_t += delta * 2.8
 		queue_redraw()
 
 	func _draw() -> void:
 		var rect := Rect2(Vector2.ZERO, size)
-		draw_rect(rect, Color(0.16, 0.14, 0.18))
-		draw_rect(Rect2(0, 0, size.x, 56), Color(0.26, 0.20, 0.18))
-		draw_line(Vector2(0, 56), Vector2(size.x, 56), Color(0.86, 0.64, 0.24), 3.0)
+		var bg: Texture2D = ArtAssets.get_tex("restaurant_bg")
+		if bg != null:
+			ArtAssets.draw_tex_cover(self, bg, rect)
+			draw_rect(rect, Color(0.05, 0.06, 0.09, 0.26))
+		else:
+			draw_rect(rect, Color(0.16, 0.14, 0.18))
 
-		var shown_burgers: int = mini(12, maxi(0, int(ceilf(float(burgers_ready) / 3.0))))
-		for b in range(shown_burgers):
-			var bx: float = 18.0 + float(b) * 34.0
-			if bx > size.x - 24.0:
-				break
-			draw_rect(Rect2(bx, 24, 22, 7), Color(0.90, 0.64, 0.24))
-			draw_rect(Rect2(bx, 31, 22, 4), Color(0.32, 0.72, 0.34))
-			draw_rect(Rect2(bx, 35, 22, 6), Color(0.48, 0.22, 0.14))
-			draw_rect(Rect2(bx, 41, 22, 5), Color(0.90, 0.64, 0.24))
+		# Clientes ilustrados en fila frente al mostrador
+		var shown: int = clampi(int(ceilf(float(queue_count) * 0.65)), 1, 6)
+		var mood_prefix: String = "customer_happy_" if satisfaction >= 60.0 else ("customer_waiting_" if satisfaction >= 38.0 else "customer_angry_")
+		var slot_w: float = (size.x - 24.0) / float(maxi(1, shown))
+		for c in range(shown):
+			var tex_key: String = "%s%d" % [mood_prefix, (c % 2) + 1]
+			var bob: float = sin(_t + float(c) * 1.1) * 3.0
+			var cx: float = 12.0 + float(c) * slot_w
+			var c_rect := Rect2(cx, size.y - 104.0 + bob, minf(76.0, slot_w), 98.0)
+			ArtAssets.draw_tex_fit(self, ArtAssets.get_tex(tex_key), c_rect)
 
-		var mood_col: Color = Color(0.35, 0.84, 0.48) if satisfaction >= 60.0 else (Color(0.95, 0.76, 0.22) if satisfaction >= 38.0 else Color(0.94, 0.30, 0.26))
-		var count: int = clampi(queue_count, 0, 10)
-		var spacing: float = minf(42.0, (size.x - 40.0) / float(maxi(1, count)))
-		for c in range(count):
-			var cx: float = 28.0 + float(c) * spacing
-			var bob: float = sin(_t + float(c) * 0.9) * 3.0
-			var cy: float = 100.0 + bob
-			draw_rect(Rect2(cx - 10, cy + 8, 20, 22), Color(0.28, 0.42, 0.64))
-			draw_circle(Vector2(cx, cy), 12.0, mood_col)
-			draw_circle(Vector2(cx - 4, cy - 2), 1.8, Color(0.1, 0.1, 0.12))
-			draw_circle(Vector2(cx + 4, cy - 2), 1.8, Color(0.1, 0.1, 0.12))
-			if satisfaction >= 60.0:
-				draw_line(Vector2(cx - 4, cy + 4), Vector2(cx + 4, cy + 4), Color(0.1, 0.1, 0.12), 2.0)
-			elif satisfaction < 38.0:
-				draw_line(Vector2(cx - 5, cy + 6), Vector2(cx, cy + 3), Color(0.1, 0.1, 0.12), 2.0)
-				draw_line(Vector2(cx, cy + 3), Vector2(cx + 5, cy + 6), Color(0.1, 0.1, 0.12), 2.0)
-
+		# Cinta superior oscura legible con resumen de parrilla y ventas
+		draw_rect(Rect2(0, 0, size.x, 26), Color(0.06, 0.08, 0.12, 0.84))
 		var font: Font = ThemeDB.fallback_font
-		draw_string(font, Vector2(10, 16), "Parrilla: %d combos | Ventas: %d/%d | Satisf: %.0f%%" % [
+		draw_string(font, Vector2(10, 18), "Combos: %d  |  Ventas: %d/%d  |  Satisfaccion: %.0f%%" % [
 			burgers_ready, last_sales, last_demand, satisfaction
-		], HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 12, Color(0.98, 0.95, 0.88))
-		draw_rect(rect.grow(-1), Color(0.24, 0.28, 0.36), false, 1.5)
+		], HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 12, Color(0.98, 0.96, 0.90))
+		draw_rect(rect.grow(-1), Color(0.26, 0.30, 0.38), false, 1.5)
 
 
 class WorkerTile extends Button:
@@ -264,7 +251,7 @@ class WorkerTile extends Button:
 	func _ready() -> void:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 118)
+		custom_minimum_size = Vector2(0, 122)
 		flat = true
 
 	func _process(delta: float) -> void:
@@ -274,36 +261,32 @@ class WorkerTile extends Button:
 
 	func _draw() -> void:
 		var rect := Rect2(Vector2.ZERO, size)
-		var cx: float = size.x * 0.5
-		var cy: float = size.y * 0.42
 		var font: Font = ThemeDB.fallback_font
 
 		if not hired:
-			draw_rect(rect, Color(0.13, 0.15, 0.20))
-			draw_rect(rect.grow(-4), Color(0.28, 0.34, 0.44), false, 2.0)
-			draw_string(font, Vector2(6, cy), "+ CONTRATAR", HORIZONTAL_ALIGNMENT_CENTER, size.x - 12, 13, Color(0.75, 0.88, 1.0))
-			draw_string(font, Vector2(6, cy + 18), "-$%d" % int(SimConfig.WORKER_HIRE_COST), HORIZONTAL_ALIGNMENT_CENTER, size.x - 12, 12, Color(0.55, 0.82, 0.62))
+			draw_rect(rect, Color(0.12, 0.14, 0.20, 0.92))
+			draw_rect(rect.grow(-4), Color(0.30, 0.36, 0.48), false, 2.0)
+			draw_string(font, Vector2(6, size.y * 0.45), "+ CONTRATAR", HORIZONTAL_ALIGNMENT_CENTER, size.x - 12, 13, Color(0.76, 0.90, 1.0))
+			draw_string(font, Vector2(6, size.y * 0.62), "-$%d" % int(SimConfig.WORKER_HIRE_COST), HORIZONTAL_ALIGNMENT_CENTER, size.x - 12, 12, Color(0.55, 0.86, 0.62))
 			return
 
-		var bg: Color = Color(0.34, 0.22, 0.12) if slacking else Color(0.16, 0.22, 0.30)
+		var bg: Color = Color(0.36, 0.18, 0.12) if slacking else (Color(0.18, 0.28, 0.22) if energy >= 85.0 else Color(0.15, 0.20, 0.28))
 		draw_rect(rect, bg)
 
-		draw_rect(Rect2(cx - 14, cy + 10, 28, 22), Color(0.84, 0.22, 0.22))
-		draw_circle(Vector2(cx, cy - 2), 14.0, Color(0.94, 0.80, 0.66))
-		draw_rect(Rect2(cx - 14, cy - 18, 28, 8), Color(0.88, 0.24, 0.20))
-		draw_rect(Rect2(cx - 10, cy - 12, 24, 4), Color(0.96, 0.78, 0.22))
+		var w_key: String = "worker_tired" if slacking else ("worker_star" if energy >= 85.0 else "worker_happy")
+		var bob: float = sin(_t) * 2.0 if slacking else 0.0
+		ArtAssets.draw_tex_fit(self, ArtAssets.get_tex(w_key), Rect2(8, 6 + bob, size.x - 16, size.y - 36))
 
 		if slacking:
-			var y_off: float = sin(_t) * 3.0
-			draw_string(font, Vector2(cx + 12, cy - 14 + y_off), "Zzz!", HORIZONTAL_ALIGNMENT_LEFT, 48, 14, Color(1.0, 0.86, 0.28))
+			draw_string(font, Vector2(size.x - 40, 22 + bob), "Zzz!", HORIZONTAL_ALIGNMENT_LEFT, 36, 13, Color(1.0, 0.86, 0.28))
 
 		var e_t: float = clampf(energy / 100.0, 0.0, 1.0)
 		draw_rect(Rect2(8, size.y - 24, size.x - 16, 6), Color(0.08, 0.10, 0.12))
-		var e_col: Color = Color(0.95, 0.35, 0.25) if slacking else Color(0.32, 0.82, 0.48)
+		var e_col: Color = Color(0.95, 0.35, 0.25) if slacking else Color(0.32, 0.84, 0.48)
 		draw_rect(Rect2(8, size.y - 24, (size.x - 16) * e_t, 6), e_col)
 
-		var status_txt: String = "DISTRAIDO!" if slacking else "Puesto %d (%.0f%%)" % [worker_index + 1, energy]
+		var status_txt: String = "AGOTADO!" if slacking else "Puesto %d (%.0f%%)" % [worker_index + 1, energy]
 		draw_string(font, Vector2(6, size.y - 6), status_txt, HORIZONTAL_ALIGNMENT_CENTER, size.x - 12, 11, Color(0.96, 0.96, 0.98))
 
-		var bcol: Color = Color(0.96, 0.56, 0.18) if slacking else Color(0.24, 0.30, 0.40)
+		var bcol: Color = Color(0.98, 0.54, 0.18) if slacking else Color(0.28, 0.34, 0.44)
 		draw_rect(rect.grow(-1.5), bcol, false, 3.0 if slacking else 1.5)
