@@ -1,6 +1,7 @@
 extends Control
-## Shell principal de BurgerCorp (v1.5).
-## Orquesta el TopHUD compacto, las 4 estaciones 2D modulares y los modales.
+## Shell principal movil de BurgerCorp (v1.6).
+## HUD superior fijo (3 indicadores + tiempo + Mision), barra inferior con alertas,
+## Bottom Sheets interactivos y tarjetas de asesores estilo Tropico.
 
 enum StationTab { FARM, PLANT, RESTAURANT, CORPORATE }
 
@@ -11,11 +12,11 @@ enum StationTab { FARM, PLANT, RESTAURANT, CORPORATE }
 @onready var _ticker_panel: PanelContainer = $SafeAreaContainer/RootVBox/TickerPanel
 @onready var _ticker_label: Label = $SafeAreaContainer/RootVBox/TickerPanel/TickerLabel
 @onready var _bottom_nav: HBoxContainer = $SafeAreaContainer/RootVBox/BottomNav
+@onready var _sheet_layer: Control = $SheetLayer
 
 @onready var _dilemma_overlay: ColorRect = $DilemmaOverlay
 @onready var _dilemma_card: PanelContainer = $DilemmaOverlay/Center/DilemmaCard
-@onready var _advisor_label: Label = $DilemmaOverlay/Center/DilemmaCard/DilemmaVBox/AdvisorLabel
-@onready var _dilemma_title: Label = $DilemmaOverlay/Center/DilemmaCard/DilemmaVBox/DilemmaTitle
+@onready var _advisor_header: HBoxContainer = $DilemmaOverlay/Center/DilemmaCard/DilemmaVBox/AdvisorHeader
 @onready var _dilemma_desc: Label = $DilemmaOverlay/Center/DilemmaCard/DilemmaVBox/DilemmaDesc
 @onready var _choices_box: VBoxContainer = $DilemmaOverlay/Center/DilemmaCard/DilemmaVBox/ChoicesBox
 
@@ -26,30 +27,34 @@ enum StationTab { FARM, PLANT, RESTAURANT, CORPORATE }
 @onready var _restart_btn: Button = $EndOverlay/Center/EndCard/EndVBox/RestartButton
 
 var _active_tab: int = StationTab.FARM
+var _last_play_speed: int = 1
 var _farm_station: FarmStation
 var _plant_station: PlantStation
 var _restaurant_station: RestaurantStation
 var _corporate_station: CorporateStation
 var _station_views: Array[Control] = []
-var _nav_buttons: Array[Button] = []
+var _nav_buttons: Array = []
+var _bottom_sheet: BottomSheet
 
 # Referencias HUD
-var _mission_label: Label
-var _ach_label: Label
-var _day_label: Label
 var _money_label: Label
 var _net_label: Label
+var _day_chip: Label
+var _pause_btn: Button
+var _pause_icon: IconBadge
+var _speed_btn: Button
+var _mission_btn: Button
 var _rep_value_label: Label
 var _rep_bar: ProgressBar
+var _rep_fill_style: StyleBoxFlat
 var _risk_value_label: Label
 var _risk_bar: ProgressBar
-var _speed_buttons: Array[Button] = []
+var _risk_fill_style: StyleBoxFlat
 
-# Estilos base
+# Estilos reutilizables
 var _style_panel: StyleBoxFlat
 var _style_btn_normal: StyleBoxFlat
 var _style_btn_active: StyleBoxFlat
-var _style_btn_alert: StyleBoxFlat
 
 
 func _ready() -> void:
@@ -59,16 +64,15 @@ func _ready() -> void:
 	_build_stations()
 	_build_bottom_nav()
 
+	_bottom_sheet = BottomSheet.new()
+	_sheet_layer.add_child(_bottom_sheet)
+
 	_restart_btn.pressed.connect(_on_restart_pressed)
 	_apply_button_style(_restart_btn, _style_btn_active)
 	_end_title.add_theme_font_size_override("font_size", 24)
 	_end_reason.add_theme_font_size_override("font_size", 15)
-
-	_advisor_label.add_theme_font_size_override("font_size", 13)
-	_advisor_label.modulate = Color(0.95, 0.78, 0.32)
-	_dilemma_title.add_theme_font_size_override("font_size", 20)
 	_dilemma_desc.add_theme_font_size_override("font_size", 14)
-	_dilemma_desc.modulate = Color(0.86, 0.90, 0.96)
+	_dilemma_desc.modulate = Color(0.90, 0.93, 0.98)
 
 	SimulationEngine.state_changed.connect(_on_state_changed)
 	SimulationEngine.speed_changed.connect(_on_speed_changed)
@@ -81,7 +85,6 @@ func _ready() -> void:
 	_select_tab(StationTab.FARM)
 	_on_state_changed(SimulationEngine.state)
 	_on_speed_changed(SimulationEngine.speed_multiplier)
-	_refresh_achievement_counter()
 
 	if SimulationEngine.active_dilemma != null:
 		_on_dilemma_triggered(SimulationEngine.active_dilemma)
@@ -90,25 +93,20 @@ func _ready() -> void:
 func _init_styles() -> void:
 	_style_panel = StyleBoxFlat.new()
 	_style_panel.bg_color = Color(0.11, 0.13, 0.18, 1.0)
-	_style_panel.set_corner_radius_all(12)
+	_style_panel.set_corner_radius_all(14)
 	_style_panel.set_content_margin_all(10)
-	_style_panel.border_color = Color(0.20, 0.24, 0.32, 1.0)
+	_style_panel.border_color = Color(0.20, 0.25, 0.34, 1.0)
 	_style_panel.set_border_width_all(1)
 
 	_style_btn_normal = StyleBoxFlat.new()
-	_style_btn_normal.bg_color = Color(0.20, 0.24, 0.32, 1.0)
-	_style_btn_normal.set_corner_radius_all(8)
+	_style_btn_normal.bg_color = Color(0.18, 0.22, 0.30, 1.0)
+	_style_btn_normal.set_corner_radius_all(10)
 	_style_btn_normal.set_content_margin_all(6)
 
 	_style_btn_active = StyleBoxFlat.new()
-	_style_btn_active.bg_color = Color(0.18, 0.52, 0.85, 1.0)
-	_style_btn_active.set_corner_radius_all(8)
+	_style_btn_active.bg_color = Color(0.18, 0.52, 0.86, 1.0)
+	_style_btn_active.set_corner_radius_all(10)
 	_style_btn_active.set_content_margin_all(6)
-
-	_style_btn_alert = StyleBoxFlat.new()
-	_style_btn_alert.bg_color = Color(0.76, 0.24, 0.20, 1.0)
-	_style_btn_alert.set_corner_radius_all(8)
-	_style_btn_alert.set_content_margin_all(6)
 
 
 func _apply_panel_styles() -> void:
@@ -121,82 +119,114 @@ func _apply_panel_styles() -> void:
 	_ticker_label.modulate = Color(0.90, 0.93, 0.98)
 
 
+# ==============================================================================
+# 1. HUD SUPERIOR FIJO (Dinero + Tendencia, Reputacion, Sanidad, Tiempo, Mision)
+# ==============================================================================
+
 func _build_top_hud() -> void:
-	# Fila 1: Marca + Dia + Velocidad
+	# Fila 1: Dinero + Tendencia | Pausa/Play | 1x/2x | Mision (todos >= 44x44)
 	var row_top := HBoxContainer.new()
 	row_top.add_theme_constant_override("separation", 6)
 	_hud_vbox.add_child(row_top)
 
-	var brand := Label.new()
-	brand.text = "%s v%s" % [SimConfig.APP_NAME, SimConfig.APP_VERSION]
-	brand.add_theme_font_size_override("font_size", 13)
-	brand.modulate = Color(0.65, 0.78, 0.95)
-	row_top.add_child(brand)
+	var money_icon := IconBadge.new()
+	money_icon.custom_minimum_size = Vector2(30, 30)
+	money_icon.icon_name = "money"
+	row_top.add_child(money_icon)
 
-	_day_label = Label.new()
-	_day_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_day_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_day_label.add_theme_font_size_override("font_size", 14)
-	row_top.add_child(_day_label)
+	var money_col := VBoxContainer.new()
+	money_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	money_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	money_col.add_theme_constant_override("separation", 0)
+	row_top.add_child(money_col)
 
-	var speed_specs := [["||", 0], ["1x", 1], ["2x", 2]]
-	for spec in speed_specs:
-		var btn := Button.new()
-		btn.text = str(spec[0])
-		btn.custom_minimum_size = Vector2(36, 32)
-		var mult: int = int(spec[1])
-		btn.pressed.connect(func() -> void: SimulationEngine.set_speed(mult))
-		_apply_button_style(btn, _style_btn_normal)
-		row_top.add_child(btn)
-		_speed_buttons.append(btn)
-
-	var step_btn := Button.new()
-	step_btn.text = "+1d"
-	step_btn.custom_minimum_size = Vector2(42, 32)
-	step_btn.pressed.connect(func() -> void: SimulationEngine.step_one_day())
-	_apply_button_style(step_btn, _style_btn_normal)
-	row_top.add_child(step_btn)
-
-	# Fila 2: Dinero + Neto + Logros
-	var row_money := HBoxContainer.new()
-	row_money.add_theme_constant_override("separation", 8)
-	_hud_vbox.add_child(row_money)
+	var money_line := HBoxContainer.new()
+	money_line.add_theme_constant_override("separation", 6)
+	money_col.add_child(money_line)
 
 	_money_label = Label.new()
-	_money_label.add_theme_font_size_override("font_size", 22)
-	row_money.add_child(_money_label)
+	_money_label.add_theme_font_size_override("font_size", 20)
+	money_line.add_child(_money_label)
 
 	_net_label = Label.new()
-	_net_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_net_label.add_theme_font_size_override("font_size", 14)
-	row_money.add_child(_net_label)
+	_net_label.add_theme_font_size_override("font_size", 13)
+	_net_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	money_line.add_child(_net_label)
 
-	_ach_label = Label.new()
-	_ach_label.add_theme_font_size_override("font_size", 12)
-	_ach_label.modulate = Color(0.68, 0.86, 0.98)
-	row_money.add_child(_ach_label)
+	_day_chip = Label.new()
+	_day_chip.add_theme_font_size_override("font_size", 11)
+	_day_chip.modulate = Color(0.68, 0.76, 0.88)
+	money_col.add_child(_day_chip)
 
-	# Fila 3: Meta compacta
-	_mission_label = Label.new()
-	_mission_label.add_theme_font_size_override("font_size", 11)
-	_mission_label.modulate = Color(0.96, 0.84, 0.45)
-	_hud_vbox.add_child(_mission_label)
+	# Boton Pausa / Play (44x44)
+	_pause_btn = Button.new()
+	_pause_btn.custom_minimum_size = Vector2(44, 44)
+	_apply_button_style(_pause_btn, _style_btn_normal)
+	_pause_icon = IconBadge.new()
+	_pause_icon.icon_name = "pause"
+	_pause_icon.icon_color = Color(0.95, 0.97, 1.0)
+	_pause_icon.set_anchors_preset(Control.PRESET_CENTER)
+	_pause_icon.custom_minimum_size = Vector2(24, 24)
+	_pause_icon.offset_left = -12
+	_pause_icon.offset_right = 12
+	_pause_icon.offset_top = -12
+	_pause_icon.offset_bottom = 12
+	_pause_btn.add_child(_pause_icon)
+	_pause_btn.pressed.connect(_on_pause_toggled)
+	row_top.add_child(_pause_btn)
 
-	# Fila 4: Barras de Reputacion y Riesgo
+	# Boton Velocidad 1x / 2x (44x44)
+	_speed_btn = Button.new()
+	_speed_btn.text = "1x"
+	_speed_btn.custom_minimum_size = Vector2(44, 44)
+	_speed_btn.add_theme_font_size_override("font_size", 14)
+	_apply_button_style(_speed_btn, _style_btn_active)
+	_speed_btn.pressed.connect(_on_speed_toggled)
+	row_top.add_child(_speed_btn)
+
+	# Boton Mision Actual (44x44)
+	_mission_btn = Button.new()
+	_mission_btn.custom_minimum_size = Vector2(44, 44)
+	var m_st := StyleBoxFlat.new()
+	m_st.bg_color = Color(0.28, 0.24, 0.14)
+	m_st.border_color = Color(0.92, 0.76, 0.28)
+	m_st.set_border_width_all(1)
+	m_st.set_corner_radius_all(10)
+	_apply_button_style(_mission_btn, m_st)
+	var m_icon := IconBadge.new()
+	m_icon.icon_name = "mission"
+	m_icon.icon_color = Color(0.96, 0.80, 0.28)
+	m_icon.set_anchors_preset(Control.PRESET_CENTER)
+	m_icon.custom_minimum_size = Vector2(24, 24)
+	m_icon.offset_left = -12
+	m_icon.offset_right = 12
+	m_icon.offset_top = -12
+	m_icon.offset_bottom = 12
+	_mission_btn.add_child(m_icon)
+	_mission_btn.pressed.connect(_open_mission_sheet)
+	row_top.add_child(_mission_btn)
+
+	# Fila 2: Reputacion (barra color dinamico) + Calidad / Sanidad (riesgo)
 	var row_bars := HBoxContainer.new()
 	row_bars.add_theme_constant_override("separation", 12)
 	_hud_vbox.add_child(row_bars)
 
-	var rep_box := _create_meter("Reputacion", Color(0.22, 0.72, 0.45))
+	var rep_box := _create_icon_meter("star", Color(0.96, 0.80, 0.26), "Reputacion")
 	row_bars.add_child(rep_box["root"])
 	_rep_value_label = rep_box["value"]
 	_rep_bar = rep_box["bar"]
+	_rep_fill_style = rep_box["fill"]
 
-	var risk_box := _create_meter("Riesgo Sanitario", Color(0.86, 0.30, 0.25))
+	var risk_box := _create_icon_meter("risk", Color(0.42, 0.86, 0.68), "Riesgo Sanitario")
 	row_bars.add_child(risk_box["root"])
 	_risk_value_label = risk_box["value"]
 	_risk_bar = risk_box["bar"]
+	_risk_fill_style = risk_box["fill"]
 
+
+# ==============================================================================
+# 2. ESTACIONES Y NAVEGACION INFERIOR (4 pestanas >= 68px con badge de alerta)
+# ==============================================================================
 
 func _build_stations() -> void:
 	_farm_station = FarmStation.new()
@@ -204,82 +234,209 @@ func _build_stations() -> void:
 	_restaurant_station = RestaurantStation.new()
 	_corporate_station = CorporateStation.new()
 
+	_farm_station.sheet_requested.connect(_on_sheet_requested)
+	_plant_station.sheet_requested.connect(_on_sheet_requested)
+	_restaurant_station.sheet_requested.connect(_on_sheet_requested)
+	_corporate_station.sheet_requested.connect(_on_sheet_requested)
+
 	_station_views = [_farm_station, _plant_station, _restaurant_station, _corporate_station]
 	for view in _station_views:
 		_station_root.add_child(view)
 
 
 func _build_bottom_nav() -> void:
-	var titles := ["Granja", "Planta", "Local", "Oficina"]
-	for i in range(titles.size()):
-		var btn := Button.new()
-		btn.text = titles[i]
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		btn.add_theme_font_size_override("font_size", 15)
-		var tab_idx: int = i
-		btn.pressed.connect(func() -> void: _select_tab(tab_idx))
-		_bottom_nav.add_child(btn)
-		_nav_buttons.append(btn)
+	var specs := [
+		{"icon": "farm", "label": "Granja", "color": Color(0.42, 0.84, 0.42)},
+		{"icon": "plant", "label": "Planta", "color": Color(0.46, 0.72, 0.96)},
+		{"icon": "burger", "label": "Local", "color": Color(0.96, 0.68, 0.26)},
+		{"icon": "corp", "label": "Corp", "color": Color(0.76, 0.62, 0.96)},
+	]
+	for i in range(specs.size()):
+		var spec: Dictionary = specs[i]
+		var tab := NavTabButton.new()
+		tab.icon_key = str(spec["icon"])
+		tab.label_text = str(spec["label"])
+		tab.icon_tint = spec["color"]
+		var idx: int = i
+		tab.pressed.connect(func() -> void: _select_tab(idx))
+		_bottom_nav.add_child(tab)
+		_nav_buttons.append(tab)
 
 
 func _select_tab(tab_idx: int) -> void:
 	_active_tab = tab_idx
+	_bottom_sheet.close_sheet()
 	for i in range(_station_views.size()):
 		_station_views[i].visible = (i == _active_tab)
-	_refresh_nav_styles(SimulationEngine.state)
+	_refresh_nav_badges(SimulationEngine.state)
+
+
+# ==============================================================================
+# CONTROL DE TIEMPO, MISION Y BOTTOM SHEET
+# ==============================================================================
+
+func _on_pause_toggled() -> void:
+	if SimulationEngine.speed_multiplier == 0:
+		SimulationEngine.set_speed(_last_play_speed)
+	else:
+		_last_play_speed = SimulationEngine.speed_multiplier
+		SimulationEngine.set_speed(0)
+
+
+func _on_speed_toggled() -> void:
+	var next_spd: int = 2 if SimulationEngine.speed_multiplier == 1 else 1
+	_last_play_speed = next_spd
+	SimulationEngine.set_speed(next_spd)
 
 
 func _on_speed_changed(mult: int) -> void:
-	for i in range(_speed_buttons.size()):
-		_apply_button_style(_speed_buttons[i], _style_btn_active if i == mult else _style_btn_normal)
+	if mult == 0:
+		_pause_icon.icon_name = "play"
+		_pause_icon.icon_color = Color(0.36, 0.88, 0.52)
+		_apply_button_style(_pause_btn, _style_btn_active)
+		_apply_button_style(_speed_btn, _style_btn_normal)
+	else:
+		_last_play_speed = mult
+		_pause_icon.icon_name = "pause"
+		_pause_icon.icon_color = Color(0.95, 0.97, 1.0)
+		_speed_btn.text = "%dx" % mult
+		_apply_button_style(_pause_btn, _style_btn_normal)
+		_apply_button_style(_speed_btn, _style_btn_active)
 
+
+func _open_mission_sheet() -> void:
+	var s: GameState = SimulationEngine.state
+	var ach_txt: String = ""
+	if is_instance_valid(AchievementManager):
+		ach_txt = "Logros desbloqueados: %d / %d" % [
+			AchievementManager.get_unlocked_count(),
+			AchievementManager.get_total_count()
+		]
+	var lines: Array = [
+		"Objetivo: %s" % s.mission_goal_text,
+		"Resumen: %s" % s.mission_briefing,
+		"Progreso actual: Dia %d/%d | Caja $%d | Reputacion %.0f%% | Riesgo %.0f%%" % [
+			s.day, s.max_days, int(roundf(s.money)), s.reputation, s.sanitary_risk
+		],
+		ach_txt,
+	]
+	_bottom_sheet.open_info(s.mission_title, "BurgerCorp v%s - Capitulo activo" % SimConfig.APP_VERSION, lines)
+
+
+func _on_sheet_requested(title: String, subtitle: String, actions: Array) -> void:
+	_bottom_sheet.open_actions(title, subtitle, actions)
+
+
+# ==============================================================================
+# ACTUALIZACION REACTIVA DEL ESTADO Y ALERTAS (< 20% O CRISIS ACTIVA)
+# ==============================================================================
 
 func _on_state_changed(s: GameState) -> void:
-	_day_label.text = "Dia %d/%d" % [s.day, s.max_days]
-	_mission_label.text = "%s  |  %s" % [s.mission_title, s.mission_goal_text]
-
 	_money_label.text = "$%d" % int(roundf(s.money))
-	_money_label.modulate = Color(0.95, 0.35, 0.35) if s.money < 0.0 else Color(0.95, 0.97, 1.0)
+	_money_label.modulate = Color(0.96, 0.34, 0.34) if s.money < 0.0 else Color(0.97, 0.98, 1.0)
 
 	var net_sign: String = "+" if s.last_net >= 0.0 else "-"
-	_net_label.text = " (%s$%d/d)" % [net_sign, int(absf(s.last_net))]
-	_net_label.modulate = Color(0.35, 0.85, 0.50) if s.last_net >= 0.0 else Color(0.95, 0.42, 0.38)
+	_net_label.text = "%s$%d" % [net_sign, int(absf(s.last_net))]
+	_net_label.modulate = Color(0.32, 0.88, 0.48) if s.last_net >= 0.0 else Color(0.96, 0.38, 0.34)
 
+	_day_chip.text = "Dia %d/%d  |  %s v%s" % [s.day, s.max_days, SimConfig.APP_NAME, SimConfig.APP_VERSION]
+
+	# Reputacion con color dinamico (verde / amarillo / rojo)
 	_rep_value_label.text = "%.0f%%" % s.reputation
 	_rep_bar.value = s.reputation
+	if s.reputation >= 65.0:
+		_rep_fill_style.bg_color = Color(0.22, 0.78, 0.44)
+	elif s.reputation >= 35.0:
+		_rep_fill_style.bg_color = Color(0.94, 0.74, 0.20)
+	else:
+		_rep_fill_style.bg_color = Color(0.92, 0.28, 0.26)
+
+	# Riesgo sanitario con color dinamico (verde / amarillo / rojo)
 	_risk_value_label.text = "%.0f%%" % s.sanitary_risk
 	_risk_bar.value = s.sanitary_risk
+	if s.sanitary_risk < 35.0:
+		_risk_fill_style.bg_color = Color(0.22, 0.76, 0.56)
+	elif s.sanitary_risk < 65.0:
+		_risk_fill_style.bg_color = Color(0.94, 0.68, 0.18)
+	else:
+		_risk_fill_style.bg_color = Color(0.92, 0.26, 0.24)
+
 	_ticker_label.text = s.last_log
 
 	_farm_station.refresh(s)
 	_plant_station.refresh(s)
 	_restaurant_station.refresh(s)
 	_corporate_station.refresh(s)
-	_refresh_nav_styles(s)
+	_refresh_nav_badges(s)
 
 
-func _refresh_nav_styles(s: GameState) -> void:
-	var base_names := ["Granja", "Planta", "Local", "Oficina"]
-	var warn_flags := [
-		s.soil_health < 40.0 or s.feed_stock < 10.0,
-		s.count_sick_slots() > 0,
-		s.count_slacking_workers() > 0 or s.last_unserved > 5,
-		s.sanitary_risk > 60.0 or s.inspection_heat > 75.0,
-	]
-	for i in range(4):
-		_nav_buttons[i].text = ("%s !" % base_names[i]) if warn_flags[i] else base_names[i]
-		if i == _active_tab:
-			_apply_button_style(_nav_buttons[i], _style_btn_active)
-		elif warn_flags[i]:
-			_apply_button_style(_nav_buttons[i], _style_btn_alert)
-		else:
-			_apply_button_style(_nav_buttons[i], _style_btn_normal)
+func _refresh_nav_badges(s: GameState) -> void:
+	# Regla: recurso critico < 20% o crisis activa en cada estacion
+	var has_dead_plot: bool = false
+	for p in s.farm_plots:
+		if str(p["type"]) == "dead" or float(p["fertility"]) < 20.0:
+			has_dead_plot = true
+			break
+	var farm_alert: bool = has_dead_plot or s.soil_health < 20.0 or s.feed_stock < (SimConfig.START_FEED * 0.2)
 
+	var full_belt: bool = true
+	for slot in s.plant_slots:
+		if str(slot["state"]) == "empty":
+			full_belt = false
+			break
+	var plant_alert: bool = (s.count_sick_slots() > 0) or full_belt
+
+	var low_worker: bool = false
+	for w in s.workers:
+		if bool(w["hired"]) and (float(w["energy"]) < 20.0 or bool(w["slacking"])):
+			low_worker = true
+			break
+	var local_alert: bool = low_worker or s.satisfaction < 20.0 or s.processed_units < 4.0
+
+	var corp_alert: bool = s.reputation < 20.0 or s.sanitary_risk >= 75.0 or s.inspection_heat >= 80.0
+
+	var flags := [farm_alert, plant_alert, local_alert, corp_alert]
+	for i in range(mini(_nav_buttons.size(), flags.size())):
+		var tab: NavTabButton = _nav_buttons[i]
+		tab.is_selected = (i == _active_tab)
+		tab.has_alert = flags[i]
+		tab.queue_redraw()
+
+
+# ==============================================================================
+# 5. TARJETAS DE ASESORES (Estilo Tropico: <= 2 lineas, Aceptar / Rechazar)
+# ==============================================================================
 
 func _on_dilemma_triggered(dilemma: DilemmaData) -> void:
-	_advisor_label.text = "%s — %s" % [dilemma.advisor_name.to_upper(), dilemma.advisor_role]
-	_dilemma_title.text = dilemma.title
+	_bottom_sheet.close_sheet()
+
+	for child in _advisor_header.get_children():
+		child.queue_free()
+
+	var portrait := IconBadge.new()
+	portrait.custom_minimum_size = Vector2(48, 48)
+	portrait.icon_name = dilemma.advisor_icon
+	portrait.icon_color = Color(0.96, 0.80, 0.30)
+	portrait.show_bg = true
+	portrait.bg_color = Color(0.18, 0.22, 0.32)
+	_advisor_header.add_child(portrait)
+
+	var head_col := VBoxContainer.new()
+	head_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_col.add_theme_constant_override("separation", 2)
+	_advisor_header.add_child(head_col)
+
+	var role_lbl := Label.new()
+	role_lbl.text = "%s - %s" % [dilemma.advisor_name, dilemma.advisor_role.to_upper()]
+	role_lbl.add_theme_font_size_override("font_size", 12)
+	role_lbl.modulate = Color(0.96, 0.78, 0.32)
+	head_col.add_child(role_lbl)
+
+	var title_lbl := Label.new()
+	title_lbl.text = dilemma.title
+	title_lbl.add_theme_font_size_override("font_size", 19)
+	head_col.add_child(title_lbl)
+
 	_dilemma_desc.text = dilemma.description
 
 	for child in _choices_box.get_children():
@@ -287,14 +444,15 @@ func _on_dilemma_triggered(dilemma: DilemmaData) -> void:
 
 	for i in range(dilemma.choices.size()):
 		var choice: Dictionary = dilemma.choices[i]
-		var label_text: String = str(choice.get("label", "Opcion"))
+		var is_accept: bool = (i == 0)
+		var label_text: String = str(choice.get("label", "Aceptar" if is_accept else "Rechazar"))
 		var hint_text: String = str(choice.get("hint", ""))
-		var btn := Button.new()
-		btn.text = "%s\n(%s)" % [label_text, hint_text] if not hint_text.is_empty() else label_text
-		btn.custom_minimum_size = Vector2(0, 56)
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.add_theme_font_size_override("font_size", 13)
-		_apply_button_style(btn, _style_btn_active if i == 0 else _style_btn_normal)
+		var btn := _create_dilemma_button(
+			"check" if is_accept else "cross",
+			label_text,
+			hint_text,
+			Color(0.16, 0.48, 0.30) if is_accept else Color(0.46, 0.20, 0.22)
+		)
 		var idx: int = i
 		btn.pressed.connect(func() -> void:
 			_dilemma_overlay.visible = false
@@ -305,23 +463,67 @@ func _on_dilemma_triggered(dilemma: DilemmaData) -> void:
 	_dilemma_overlay.visible = true
 
 
+func _create_dilemma_button(icon_key: String, title_txt: String, impact_txt: String, bg: Color) -> Button:
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(0, 60)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var st := StyleBoxFlat.new()
+	st.bg_color = bg
+	st.border_color = bg.lightened(0.28)
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(12)
+	_apply_button_style(btn, st)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 6)
+	margin.add_theme_constant_override("margin_bottom", 6)
+	btn.add_child(margin)
+
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 10)
+	margin.add_child(row)
+
+	var ico := IconBadge.new()
+	ico.custom_minimum_size = Vector2(32, 32)
+	ico.icon_name = icon_key
+	row.add_child(ico)
+
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(col)
+
+	var t_lbl := Label.new()
+	t_lbl.text = title_txt
+	t_lbl.add_theme_font_size_override("font_size", 15)
+	t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(t_lbl)
+
+	var h_lbl := Label.new()
+	h_lbl.text = impact_txt
+	h_lbl.add_theme_font_size_override("font_size", 12)
+	h_lbl.modulate = Color(0.92, 0.94, 0.98)
+	h_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(h_lbl)
+
+	return btn
+
+
 func _on_achievement_unlocked(achievement: Dictionary) -> void:
-	_refresh_achievement_counter()
 	_ticker_label.text = "[LOGRO] %s: %s" % [
 		str(achievement.get("title", "")),
 		str(achievement.get("description", ""))
 	]
 
 
-func _refresh_achievement_counter() -> void:
-	if is_instance_valid(AchievementManager):
-		_ach_label.text = "Logros %d/%d" % [
-			AchievementManager.get_unlocked_count(),
-			AchievementManager.get_total_count()
-		]
-
-
 func _on_game_ended(victory: bool, reason: String) -> void:
+	_bottom_sheet.close_sheet()
 	_dilemma_overlay.visible = false
 	_end_overlay.visible = true
 	_end_title.text = "MISION CUMPLIDA" if victory else "MISION FALLIDA"
@@ -332,22 +534,30 @@ func _on_game_ended(victory: bool, reason: String) -> void:
 func _on_restart_pressed() -> void:
 	_end_overlay.visible = false
 	_dilemma_overlay.visible = false
+	_bottom_sheet.close_sheet()
 	SimulationEngine.restart_current_mission()
 
 
-func _create_meter(title_text: String, fill_color: Color) -> Dictionary:
+func _create_icon_meter(icon_key: String, icon_col: Color, title_text: String) -> Dictionary:
 	var root := VBoxContainer.new()
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root.add_theme_constant_override("separation", 2)
+	root.add_theme_constant_override("separation", 3)
 
 	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 5)
 	root.add_child(header)
+
+	var ico := IconBadge.new()
+	ico.custom_minimum_size = Vector2(16, 16)
+	ico.icon_name = icon_key
+	ico.icon_color = icon_col
+	header.add_child(ico)
 
 	var lbl := Label.new()
 	lbl.text = title_text
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl.add_theme_font_size_override("font_size", 11)
-	lbl.modulate = Color(0.78, 0.82, 0.90)
+	lbl.modulate = Color(0.80, 0.84, 0.92)
 	header.add_child(lbl)
 
 	var val := Label.new()
@@ -361,19 +571,66 @@ func _create_meter(title_text: String, fill_color: Color) -> Dictionary:
 	bar.custom_minimum_size = Vector2(0, 10)
 
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.08, 0.10, 0.14, 1.0)
-	bg.set_corner_radius_all(4)
+	bg.bg_color = Color(0.07, 0.09, 0.13, 1.0)
+	bg.set_corner_radius_all(5)
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = fill_color
-	fill.set_corner_radius_all(4)
+	fill.bg_color = icon_col
+	fill.set_corner_radius_all(5)
 	bar.add_theme_stylebox_override("background", bg)
 	bar.add_theme_stylebox_override("fill", fill)
 	root.add_child(bar)
 
-	return {"root": root, "value": val, "bar": bar}
+	return {"root": root, "value": val, "bar": bar, "fill": fill}
 
 
 func _apply_button_style(btn: Button, style: StyleBoxFlat) -> void:
 	btn.add_theme_stylebox_override("normal", style)
 	btn.add_theme_stylebox_override("hover", style)
 	btn.add_theme_stylebox_override("pressed", style)
+
+
+class NavTabButton extends Button:
+	var icon_key: String = "farm"
+	var label_text: String = "Granja"
+	var icon_tint: Color = Color(0.5, 0.8, 0.5)
+	var is_selected: bool = false
+	var has_alert: bool = false
+	var _icon: IconBadge
+
+	func _ready() -> void:
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		custom_minimum_size = Vector2(44, 66)
+		flat = true
+
+		_icon = IconBadge.new()
+		_icon.custom_minimum_size = Vector2(28, 28)
+		_icon.icon_name = icon_key
+		_icon.icon_color = icon_tint
+		_icon.anchor_left = 0.5
+		_icon.anchor_right = 0.5
+		_icon.anchor_top = 0.34
+		_icon.anchor_bottom = 0.34
+		_icon.offset_left = -14
+		_icon.offset_right = 14
+		_icon.offset_top = -14
+		_icon.offset_bottom = 14
+		add_child(_icon)
+
+	func _draw() -> void:
+		var rect := Rect2(Vector2.ZERO, size)
+		var bg: Color = Color(0.16, 0.36, 0.62) if is_selected else Color(0.14, 0.17, 0.24)
+		draw_rect(rect, bg)
+		var border_col: Color = Color(0.32, 0.66, 0.98) if is_selected else Color(0.22, 0.26, 0.34)
+		draw_rect(rect.grow(-1), border_col, false, 2.5 if is_selected else 1.0)
+
+		var font: Font = ThemeDB.fallback_font
+		var txt_col: Color = Color(0.98, 0.99, 1.0) if is_selected else Color(0.78, 0.82, 0.90)
+		draw_string(font, Vector2(4, size.y - 10), label_text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 12, txt_col)
+
+		# Badge rojo circular de alerta critica (<20% o crisis activa)
+		if has_alert:
+			var bx: float = size.x - 16.0
+			var by: float = 15.0
+			draw_circle(Vector2(bx, by), 10.0, Color(0.94, 0.20, 0.20))
+			draw_string(font, Vector2(bx - 5.0, by + 5.0), "!", HORIZONTAL_ALIGNMENT_CENTER, 10, 14, Color(1.0, 1.0, 1.0))

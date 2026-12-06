@@ -19,7 +19,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.0745098, 0.0862745, 0.117647, 1)
+color = Color(0.0666667, 0.0784314, 0.109804, 1)
 
 [node name="SafeAreaContainer" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -39,7 +39,7 @@ layout_mode = 2
 
 [node name="HudVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/TopHUD"]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 6
 
 [node name="StationViewport" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
 layout_mode = 2
@@ -54,16 +54,25 @@ size_flags_vertical = 3
 layout_mode = 2
 
 [node name="TickerLabel" type="Label" parent="SafeAreaContainer/RootVBox/TickerPanel"]
-custom_minimum_size = Vector2(0, 38)
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 text = "Dia 1: Operaciones iniciadas."
 vertical_alignment = 1
 autowrap_mode = 3
 
 [node name="BottomNav" type="HBoxContainer" parent="SafeAreaContainer/RootVBox"]
-custom_minimum_size = Vector2(0, 60)
+custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 theme_override_constants/separation = 6
+
+[node name="SheetLayer" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="DilemmaOverlay" type="ColorRect" parent="."]
 visible = false
@@ -73,7 +82,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.03, 0.04, 0.06, 0.82)
+color = Color(0.02, 0.03, 0.05, 0.82)
 
 [node name="Center" type="CenterContainer" parent="DilemmaOverlay"]
 layout_mode = 1
@@ -84,21 +93,16 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="DilemmaCard" type="PanelContainer" parent="DilemmaOverlay/Center"]
-custom_minimum_size = Vector2(460, 260)
+custom_minimum_size = Vector2(468, 250)
 layout_mode = 2
 
 [node name="DilemmaVBox" type="VBoxContainer" parent="DilemmaOverlay/Center/DilemmaCard"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
-[node name="AdvisorLabel" type="Label" parent="DilemmaOverlay/Center/DilemmaCard/DilemmaVBox"]
+[node name="AdvisorHeader" type="HBoxContainer" parent="DilemmaOverlay/Center/DilemmaCard/DilemmaVBox"]
 layout_mode = 2
-text = "ASESOR"
-
-[node name="DilemmaTitle" type="Label" parent="DilemmaOverlay/Center/DilemmaCard/DilemmaVBox"]
-layout_mode = 2
-text = "Propuesta"
-autowrap_mode = 3
+theme_override_constants/separation = 12
 
 [node name="DilemmaDesc" type="Label" parent="DilemmaOverlay/Center/DilemmaCard/DilemmaVBox"]
 layout_mode = 2
@@ -117,7 +121,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.03, 0.04, 0.06, 0.85)
+color = Color(0.02, 0.03, 0.05, 0.86)
 
 [node name="Center" type="CenterContainer" parent="EndOverlay"]
 layout_mode = 1
@@ -128,7 +132,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="EndCard" type="PanelContainer" parent="EndOverlay/Center"]
-custom_minimum_size = Vector2(440, 240)
+custom_minimum_size = Vector2(450, 240)
 layout_mode = 2
 
 [node name="EndVBox" type="VBoxContainer" parent="EndOverlay/Center/EndCard"]

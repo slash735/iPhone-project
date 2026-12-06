@@ -1,13 +1,13 @@
 class_name FarmStation
 extends VBoxContainer
-## Estacion 1 (v1.5): Tablero 2D interactivo 3x2 de parcelas de granja.
+## Estacion 1 (v1.6): Tablero 2D interactivo 3x2 + Bottom Sheet de acciones de Granja.
+
+signal sheet_requested(title: String, subtitle: String, actions: Array)
 
 var _selected_plot: int = 0
 var _feed_label: Label
 var _soil_label: Label
-var _buy_feed_btn: Button
-var _additives_btn: Button
-var _context_box: HBoxContainer
+var _actions_btn: Button
 var _plot_tiles: Array = []
 
 
@@ -16,7 +16,7 @@ func _ready() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 8)
 
-	# Barra superior compacta
+	# Barra superior de resumen rapido
 	var top_row := HBoxContainer.new()
 	top_row.add_theme_constant_override("separation", 8)
 	add_child(top_row)
@@ -29,11 +29,6 @@ func _ready() -> void:
 	_soil_label = Label.new()
 	_soil_label.add_theme_font_size_override("font_size", 14)
 	top_row.add_child(_soil_label)
-
-	_buy_feed_btn = _make_btn("+%d Alim (-$%d)" % [int(SimConfig.FEED_PACK_AMOUNT), int(SimConfig.FEED_PACK_COST)], Color(0.24, 0.42, 0.28))
-	_buy_feed_btn.custom_minimum_size = Vector2(138, 36)
-	_buy_feed_btn.pressed.connect(func() -> void: SimulationEngine.buy_feed())
-	top_row.add_child(_buy_feed_btn)
 
 	# Tablero 3x2 de parcelas 2D
 	var grid := GridContainer.new()
@@ -51,29 +46,33 @@ func _ready() -> void:
 		tile.pressed.connect(func() -> void:
 			_selected_plot = idx
 			refresh(SimulationEngine.state)
+			_open_plot_sheet(idx)
 		)
 		grid.add_child(tile)
 		_plot_tiles.append(tile)
 
-	# Barra contextual segun la parcela tocada
-	_context_box = HBoxContainer.new()
-	_context_box.add_theme_constant_override("separation", 8)
-	_context_box.custom_minimum_size = Vector2(0, 50)
-	add_child(_context_box)
-
-	# Toggle global de Aditivos Quimicos
-	_additives_btn = _make_btn("Aditivos Quimicos: OFF", Color(0.22, 0.25, 0.34))
-	_additives_btn.custom_minimum_size = Vector2(0, 46)
-	_additives_btn.pressed.connect(func() -> void: SimulationEngine.toggle_additives())
-	add_child(_additives_btn)
+	# Boton grande inferior para abrir el Bottom Sheet completo de Granja (>= 50px)
+	_actions_btn = Button.new()
+	_actions_btn.text = "Acciones de Granja (Toca una parcela o pulsa aqui)"
+	_actions_btn.custom_minimum_size = Vector2(0, 52)
+	_actions_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_actions_btn.add_theme_font_size_override("font_size", 14)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.18, 0.46, 0.28)
+	st.set_corner_radius_all(10)
+	st.set_content_margin_all(8)
+	_actions_btn.add_theme_stylebox_override("normal", st)
+	_actions_btn.add_theme_stylebox_override("hover", st)
+	_actions_btn.add_theme_stylebox_override("pressed", st)
+	_actions_btn.pressed.connect(func() -> void: _open_plot_sheet(_selected_plot))
+	add_child(_actions_btn)
 
 
 func refresh(s: GameState) -> void:
 	_feed_label.text = "Alimento: %.0f u" % s.feed_stock
 	_feed_label.modulate = Color(0.95, 0.38, 0.35) if s.feed_stock < 12.0 else Color(0.92, 0.96, 0.92)
-	_soil_label.text = "Suelo: %.0f%%" % s.soil_health
+	_soil_label.text = "Suelo: %.0f%% | Acelerado: %s" % [s.soil_health, "ON" if s.use_additives else "OFF"]
 	_soil_label.modulate = Color(0.95, 0.45, 0.32) if s.soil_health < 45.0 else Color(0.75, 0.92, 0.58)
-	_buy_feed_btn.disabled = s.money < SimConfig.FEED_PACK_COST
 
 	for i in range(mini(_plot_tiles.size(), s.farm_plots.size())):
 		var tile: PlotTile = _plot_tiles[i]
@@ -84,73 +83,123 @@ func refresh(s: GameState) -> void:
 		tile.is_selected = (i == _selected_plot)
 		tile.queue_redraw()
 
-	if s.use_additives:
-		_additives_btn.text = "Aditivos Quimicos: ON (x2 Ganado | +Riesgo | Quema Suelo)"
-		_style_btn(_additives_btn, Color(0.42, 0.65, 0.16))
-	else:
-		_additives_btn.text = "Aditivos Quimicos: OFF (Tocar para acelerar engorde)"
-		_style_btn(_additives_btn, Color(0.22, 0.25, 0.34))
 
-	_rebuild_context_actions(s)
-
-
-func _rebuild_context_actions(s: GameState) -> void:
-	for child in _context_box.get_children():
-		child.queue_free()
-
-	if _selected_plot < 0 or _selected_plot >= s.farm_plots.size():
+func _open_plot_sheet(idx: int) -> void:
+	var s: GameState = SimulationEngine.state
+	if idx < 0 or idx >= s.farm_plots.size():
 		return
-
-	var p: Dictionary = s.farm_plots[_selected_plot]
+	var p: Dictionary = s.farm_plots[idx]
 	var ptype: String = str(p["type"])
-	var idx: int = _selected_plot
+	var fert: float = float(p["fertility"])
 
+	var actions: Array = []
+
+	# Acciones contextuales de la parcela tocada
 	if ptype == "forest":
-		var btn := _make_btn("Talar Bosque (-$%d | -%.0f Rep)" % [
-			int(SimConfig.PLOT_CLEAR_FOREST_COST), SimConfig.PLOT_CLEAR_FOREST_REP_HIT
-		], Color(0.68, 0.34, 0.18))
-		btn.disabled = s.money < SimConfig.PLOT_CLEAR_FOREST_COST
-		btn.pressed.connect(func() -> void: SimulationEngine.farm_clear_forest(idx))
-		_context_box.add_child(btn)
+		actions.append({
+			"icon": "axe",
+			"icon_color": Color(0.92, 0.54, 0.24),
+			"title": "Talar bosque (Parcela %d)" % (idx + 1),
+			"effect": "Libera tierra fertil | -%.0f%% reputacion" % SimConfig.PLOT_CLEAR_FOREST_REP_HIT,
+			"cost_text": "-$%d" % int(SimConfig.PLOT_CLEAR_FOREST_COST),
+			"accent": Color(0.78, 0.38, 0.18),
+			"disabled": s.money < SimConfig.PLOT_CLEAR_FOREST_COST,
+			"callback": func() -> void: SimulationEngine.farm_clear_forest(idx),
+		})
 	elif ptype == "empty":
-		var crop_btn := _make_btn("Sembrar Cereal (-$%d)" % int(SimConfig.PLOT_PLANT_CROP_COST), Color(0.62, 0.50, 0.16))
-		crop_btn.disabled = s.money < SimConfig.PLOT_PLANT_CROP_COST
-		crop_btn.pressed.connect(func() -> void: SimulationEngine.farm_set_plot(idx, "crop"))
-		_context_box.add_child(crop_btn)
-
-		var cow_btn := _make_btn("Poner Corral (-$%d)" % int(SimConfig.PLOT_BUILD_PASTURE_COST), Color(0.22, 0.52, 0.72))
-		cow_btn.disabled = s.money < SimConfig.PLOT_BUILD_PASTURE_COST
-		cow_btn.pressed.connect(func() -> void: SimulationEngine.farm_set_plot(idx, "pasture"))
-		_context_box.add_child(cow_btn)
+		actions.append({
+			"icon": "seed",
+			"icon_color": Color(0.92, 0.78, 0.24),
+			"title": "Sembrar alimento (Parcela %d)" % (idx + 1),
+			"effect": "+15 alimento/dia | desgaste estandar",
+			"cost_text": "-$%d" % int(SimConfig.PLOT_PLANT_CROP_COST),
+			"accent": Color(0.68, 0.56, 0.18),
+			"disabled": s.money < SimConfig.PLOT_PLANT_CROP_COST,
+			"callback": func() -> void: SimulationEngine.farm_set_plot(idx, "crop"),
+		})
+		actions.append({
+			"icon": "cow",
+			"icon_color": Color(0.38, 0.78, 0.96),
+			"title": "Comprar ganado (Parcela %d)" % (idx + 1),
+			"effect": "Instala corral | +1 lote/dia hacia Planta",
+			"cost_text": "-$%d" % int(SimConfig.PLOT_BUILD_PASTURE_COST),
+			"accent": Color(0.22, 0.56, 0.78),
+			"disabled": s.money < SimConfig.PLOT_BUILD_PASTURE_COST,
+			"callback": func() -> void: SimulationEngine.farm_set_plot(idx, "pasture"),
+		})
 	elif ptype == "crop" or ptype == "pasture":
-		var rest_btn := _make_btn("Dejar Descansar Parcela %d (Recupera Suelo)" % (idx + 1), Color(0.26, 0.34, 0.44))
-		rest_btn.pressed.connect(func() -> void: SimulationEngine.farm_set_plot(idx, "empty"))
-		_context_box.add_child(rest_btn)
+		actions.append({
+			"icon": "sprout",
+			"icon_color": Color(0.42, 0.88, 0.44),
+			"title": "Descansar tierra (Parcela %d)" % (idx + 1),
+			"effect": "+7.5%% calidad suelo/dia | detiene uso",
+			"cost_text": "Gratis",
+			"accent": Color(0.24, 0.62, 0.36),
+			"disabled": false,
+			"callback": func() -> void: SimulationEngine.farm_set_plot(idx, "empty"),
+		})
 	elif ptype == "dead":
-		var fix_btn := _make_btn("Rehabilitar Tierra Arida (-$%d)" % int(SimConfig.PLOT_RECOVER_DEAD_COST), Color(0.32, 0.54, 0.28))
-		fix_btn.disabled = s.money < SimConfig.PLOT_RECOVER_DEAD_COST
-		fix_btn.pressed.connect(func() -> void: SimulationEngine.farm_set_plot(idx, "empty"))
-		_context_box.add_child(fix_btn)
+		actions.append({
+			"icon": "sprout",
+			"icon_color": Color(0.42, 0.88, 0.44),
+			"title": "Descansar y rehabilitar tierra",
+			"effect": "Recupera parcela arida a 45%% fertilidad",
+			"cost_text": "-$%d" % int(SimConfig.PLOT_RECOVER_DEAD_COST),
+			"accent": Color(0.28, 0.64, 0.34),
+			"disabled": s.money < SimConfig.PLOT_RECOVER_DEAD_COST,
+			"callback": func() -> void: SimulationEngine.farm_set_plot(idx, "empty"),
+		})
 
+	# Acciones globales de Granja siempre disponibles
+	var has_pasture: bool = false
+	for item in s.farm_plots:
+		if str(item["type"]) == "pasture":
+			has_pasture = true
+			break
+	var has_free_belt: bool = false
+	for slot in s.plant_slots:
+		if str(slot["state"]) == "empty":
+			has_free_belt = true
+			break
 
-func _make_btn(txt: String, bg: Color) -> Button:
-	var btn := Button.new()
-	btn.text = txt
-	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	btn.add_theme_font_size_override("font_size", 13)
-	_style_btn(btn, bg)
-	return btn
+	actions.append({
+		"icon": "truck",
+		"icon_color": Color(0.32, 0.76, 0.94),
+		"title": "Enviar a planta",
+		"effect": "Manda 1 lote de ganado listo directo a Planta",
+		"cost_text": "-$%d" % int(SimConfig.FARM_SEND_PLANT_COST),
+		"accent": Color(0.20, 0.52, 0.76),
+		"disabled": (not has_pasture) or (not has_free_belt) or (s.money < SimConfig.FARM_SEND_PLANT_COST),
+		"callback": func() -> void: SimulationEngine.farm_send_to_plant(),
+	})
 
+	actions.append({
+		"icon": "dna",
+		"icon_color": Color(0.62, 0.94, 0.24),
+		"title": "Alimento acelerado (%s)" % ("ON" if s.use_additives else "OFF"),
+		"effect": "+100%% ritmo ganado | +riesgo sanitario y desgaste",
+		"cost_text": "$%d/dia" % int(SimConfig.ADDITIVES_DAILY_OPEX),
+		"accent": Color(0.46, 0.70, 0.16),
+		"disabled": false,
+		"callback": func() -> void: SimulationEngine.toggle_additives(),
+	})
 
-func _style_btn(btn: Button, bg: Color) -> void:
-	var st := StyleBoxFlat.new()
-	st.bg_color = bg
-	st.set_corner_radius_all(8)
-	st.set_content_margin_all(6)
-	btn.add_theme_stylebox_override("normal", st)
-	btn.add_theme_stylebox_override("hover", st)
-	btn.add_theme_stylebox_override("pressed", st)
+	actions.append({
+		"icon": "seed",
+		"icon_color": Color(0.88, 0.74, 0.24),
+		"title": "Comprar paquete de alimento",
+		"effect": "+%d alimento inmediato para corrales" % int(SimConfig.FEED_PACK_AMOUNT),
+		"cost_text": "-$%d" % int(SimConfig.FEED_PACK_COST),
+		"accent": Color(0.45, 0.52, 0.22),
+		"disabled": s.money < SimConfig.FEED_PACK_COST,
+		"callback": func() -> void: SimulationEngine.buy_feed(),
+	})
+
+	sheet_requested.emit(
+		"Granja - Parcela %d" % (idx + 1),
+		"Estado: %s | Fertilidad: %.0f%% | Alimento: %.0f u" % [ptype.to_upper(), fert, s.feed_stock],
+		actions
+	)
 
 
 class PlotTile extends Button:
@@ -176,7 +225,6 @@ class PlotTile extends Button:
 		var rect := Rect2(Vector2.ZERO, size)
 		var fert_t: float = clampf(fertility / 100.0, 0.0, 1.0)
 
-		# Color del suelo segun tipo y fertilidad
 		var bg: Color
 		if plot_type == "forest":
 			bg = Color(0.11, 0.30, 0.16)
@@ -189,7 +237,6 @@ class PlotTile extends Button:
 
 		draw_rect(rect, bg, true)
 
-		# Brillo toxico si hay aditivos en potreros
 		if additives_on and plot_type == "pasture":
 			var pulse: float = 0.14 + 0.10 * sin(_anim_t * 2.5)
 			draw_rect(rect, Color(0.55, 0.95, 0.15, pulse), true)
@@ -197,7 +244,6 @@ class PlotTile extends Button:
 		var cx: float = size.x * 0.5
 		var cy: float = size.y * 0.44
 
-		# Dibujo 2D procedural segun contenido de la parcela
 		if plot_type == "forest":
 			for ox in [-26.0, 0.0, 26.0]:
 				var oy: float = -6.0 if ox == 0.0 else 6.0
@@ -215,9 +261,7 @@ class PlotTile extends Button:
 				draw_line(Vector2(bx, cy + 20), Vector2(bx + sway, cy - 16), Color(0.86, 0.72, 0.22), 3.0)
 				draw_circle(Vector2(bx + sway, cy - 18), 5.0, Color(0.96, 0.82, 0.28))
 		elif plot_type == "pasture":
-			# Cerca de madera
 			draw_rect(Rect2(10, 12, size.x - 20, size.y - 42), Color(0.58, 0.42, 0.24), false, 2.5)
-			# Dos vacas minimalistas moviendose suave
 			for j in range(2):
 				var bob: float = sin(_anim_t + float(j) * 2.0) * 3.0
 				var vx: float = cx + (-20.0 if j == 0 else 18.0) + bob
@@ -231,17 +275,14 @@ class PlotTile extends Button:
 			draw_line(Vector2(cx + 6, cy + 8), Vector2(cx + 26, cy - 4), Color(0.16, 0.10, 0.08), 2.5)
 			draw_line(Vector2(cx - 8, cy + 16), Vector2(cx + 10, cy - 16), Color(0.16, 0.10, 0.08), 2.0)
 		else:
-			# Surcos de tierra lista
 			for row in range(-1, 2):
 				draw_line(Vector2(18, cy + float(row) * 12.0), Vector2(size.x - 18, cy + float(row) * 12.0), Color(0.18, 0.14, 0.10, 0.6), 2.5)
 
-		# Barra de fertilidad inferior
 		var bar_w: float = size.x - 16.0
 		draw_rect(Rect2(8, size.y - 24, bar_w, 6), Color(0.08, 0.10, 0.12, 0.85))
 		var bar_col: Color = Color(0.35, 0.82, 0.40) if fert_t > 0.5 else (Color(0.92, 0.72, 0.20) if fert_t > 0.25 else Color(0.90, 0.28, 0.24))
 		draw_rect(Rect2(8, size.y - 24, bar_w * fert_t, 6), bar_col)
 
-		# Etiqueta inferior
 		var tag: String = "LIBRE"
 		if plot_type == "forest":
 			tag = "BOSQUE"
@@ -255,6 +296,5 @@ class PlotTile extends Button:
 		var font: Font = ThemeDB.fallback_font
 		draw_string(font, Vector2(8, size.y - 6), tag, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 11, Color(0.96, 0.97, 0.98))
 
-		# Borde de seleccion
 		var border_col: Color = Color(0.98, 0.82, 0.25) if is_selected else Color(0.22, 0.26, 0.34)
 		draw_rect(rect.grow(-1.5), border_col, false, 3.5 if is_selected else 1.5)

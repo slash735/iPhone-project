@@ -1,9 +1,9 @@
 class_name SimConfig
 extends RefCounted
-## Constantes centralizadas de balance y parametros de BurgerCorp (v1.5).
+## Constantes centralizadas de balance y parametros de BurgerCorp (v1.6).
 
 const APP_NAME: String = "BurgerCorp"
-const APP_VERSION: String = "1.5"
+const APP_VERSION: String = "1.6"
 const DEFAULT_MISSION_PATH: String = "res://data/missions/mission_01.json"
 
 # --- Reloj ---
@@ -32,6 +32,7 @@ const PLOT_CLEAR_FOREST_REP_HIT: float = 4.0
 const PLOT_PLANT_CROP_COST: float = 60.0
 const PLOT_BUILD_PASTURE_COST: float = 150.0
 const PLOT_RECOVER_DEAD_COST: float = 90.0
+const FARM_SEND_PLANT_COST: float = 25.0
 const PLOT_DAILY_OPEX: float = 12.0
 const ADDITIVES_DAILY_OPEX: float = 55.0
 const CROP_FEED_YIELD: float = 15.0
@@ -48,12 +49,18 @@ const MIXED_SICK_BURGERS: float = 12.0
 const DISCARD_SICK_COST: float = 40.0
 const DISCARD_SICK_RISK_RELIEF: float = 5.0
 const MIX_SICK_RISK_PENALTY: float = 12.0
+const PLANT_QC_CLEAN_COST: float = 180.0
+const PLANT_QC_RISK_RELIEF: float = 16.0
 
 # --- 3. Restaurante (3 puestos de empleados + fila) ---
 const WORKER_COUNT: int = 3
 const WORKER_HIRE_COST: float = 120.0
 const WORKER_DAILY_OPEX: float = 25.0
 const WORKER_BONUS_COST: float = 35.0
+const RESTAURANT_MOTIVATE_COST: float = 60.0
+const RESTAURANT_CLEAN_COST: float = 90.0
+const RESTAURANT_CLEAN_SAT_GAIN: float = 10.0
+const RESTAURANT_CLEAN_RISK_RELIEF: float = 6.0
 const WORKER_ACTIVE_CAPACITY: int = 16
 const WORKER_SLACK_CAPACITY: int = 5
 const BASE_DEMAND: float = 42.0
@@ -63,7 +70,7 @@ const MIN_MENU_PRICE: float = 4.0
 const MAX_MENU_PRICE: float = 11.0
 const PRICE_STEP: float = 0.5
 
-# --- 4. Corporativo / Oficina (4 acciones directas) ---
+# --- 4. Corporativo / Oficina (acciones directas) ---
 const MARKETING_DAILY_OPEX: float = 60.0
 const SANITARY_AUDIT_COST: float = 260.0
 const SANITARY_AUDIT_RISK_RELIEF: float = 20.0

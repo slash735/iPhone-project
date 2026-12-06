@@ -193,9 +193,31 @@ func toggle_additives() -> void:
 	if not _can_act():
 		return
 	state.use_additives = not state.use_additives
-	state.last_log = "Granja: Aditivos Quimicos %s." % ("ACTIVADOS" if state.use_additives else "DESACTIVADOS")
+	state.last_log = "Granja: Alimento acelerado %s." % ("ACTIVADO" if state.use_additives else "DESACTIVADO")
 	player_action.emit("toggle_additives", {"enabled": state.use_additives})
 	state_changed.emit(state)
+
+
+func farm_send_to_plant() -> bool:
+	if not _can_act() or state.money < SimConfig.FARM_SEND_PLANT_COST:
+		return false
+	var has_pasture: bool = false
+	for p in state.farm_plots:
+		if str(p["type"]) == "pasture":
+			has_pasture = true
+			break
+	if not has_pasture:
+		return false
+	for slot in state.plant_slots:
+		if str(slot["state"]) == "empty":
+			state.money -= SimConfig.FARM_SEND_PLANT_COST
+			var sick_chance: float = 0.22 if state.use_additives else 0.06
+			slot["state"] = "sick" if _rng.randf() < sick_chance else "healthy"
+			state.last_log = "Granja: Lote enviado directo a Planta (-$%d)." % int(SimConfig.FARM_SEND_PLANT_COST)
+			player_action.emit("farm_send_to_plant", {})
+			state_changed.emit(state)
+			return true
+	return false
 
 
 # ==============================================================================
@@ -259,6 +281,20 @@ func toggle_plant_turbo() -> void:
 	state_changed.emit(state)
 
 
+func plant_run_qc_clean() -> bool:
+	if not _can_act() or state.money < SimConfig.PLANT_QC_CLEAN_COST:
+		return false
+	state.money -= SimConfig.PLANT_QC_CLEAN_COST
+	state.sanitary_risk = maxf(0.0, state.sanitary_risk - SimConfig.PLANT_QC_RISK_RELIEF)
+	state.inspection_heat = maxf(0.0, state.inspection_heat - 15.0)
+	state.last_log = "Planta: Limpieza y control de calidad (-$%d, -%.0f Riesgo)." % [
+		int(SimConfig.PLANT_QC_CLEAN_COST), SimConfig.PLANT_QC_RISK_RELIEF
+	]
+	player_action.emit("plant_run_qc_clean", {})
+	state_changed.emit(state)
+	return true
+
+
 # ==============================================================================
 # 3. ACCIONES TACTILES DE RESTAURANTE
 # ==============================================================================
@@ -306,6 +342,35 @@ func restaurant_bonus_worker(worker_idx: int) -> bool:
 	state.satisfaction = minf(100.0, state.satisfaction + 4.0)
 	state.last_log = "Local: Bono entregado (-$%d, energia 100%%)." % int(SimConfig.WORKER_BONUS_COST)
 	player_action.emit("restaurant_bonus_worker", {"worker": worker_idx})
+	state_changed.emit(state)
+	return true
+
+
+func restaurant_motivate_team() -> bool:
+	if not _can_act() or state.money < SimConfig.RESTAURANT_MOTIVATE_COST:
+		return false
+	state.money -= SimConfig.RESTAURANT_MOTIVATE_COST
+	for w in state.workers:
+		if bool(w["hired"]):
+			w["energy"] = 100.0
+			w["slacking"] = false
+	state.satisfaction = minf(100.0, state.satisfaction + 8.0)
+	state.last_log = "Local: Equipo motivado (-$%d, energia 100%%, +8%% Sat)." % int(SimConfig.RESTAURANT_MOTIVATE_COST)
+	player_action.emit("restaurant_motivate_team", {})
+	state_changed.emit(state)
+	return true
+
+
+func restaurant_clean_store() -> bool:
+	if not _can_act() or state.money < SimConfig.RESTAURANT_CLEAN_COST:
+		return false
+	state.money -= SimConfig.RESTAURANT_CLEAN_COST
+	state.satisfaction = minf(100.0, state.satisfaction + SimConfig.RESTAURANT_CLEAN_SAT_GAIN)
+	state.sanitary_risk = maxf(0.0, state.sanitary_risk - SimConfig.RESTAURANT_CLEAN_RISK_RELIEF)
+	state.last_log = "Local: Limpieza profunda (-$%d, +%.0f%% Sat, -%.0f%% Riesgo)." % [
+		int(SimConfig.RESTAURANT_CLEAN_COST), SimConfig.RESTAURANT_CLEAN_SAT_GAIN, SimConfig.RESTAURANT_CLEAN_RISK_RELIEF
+	]
+	player_action.emit("restaurant_clean_store", {})
 	state_changed.emit(state)
 	return true
 

@@ -4,6 +4,30 @@ Registro incremental de versiones del proyecto. Cada versión documenta qué se 
 
 ---
 
+## Versión 1.6 — Rediseño UI/UX Móvil: Bottom Sheets, HUD Dinámico, Iconografía Vectorial y Alertas Críticas
+
+### Implementado (Nuevo)
+- **Kit de Iconos Vectoriales Web/iOS (`ui/components/icon_badge.gd`):**
+  - Iconografía 2D nítida dibujada en tiempo real para HUD, pestañas, acciones y asesores, evitando cuadros vacíos (`□`) por falta de fuentes emoji en WebAssembly / Safari iOS.
+- **Menús tipo Bottom Sheet (`ui/components/bottom_sheet.gd`):**
+  - Tarjetas desplegables animadas desde abajo estilo iOS con filas táctiles (`>= 62px`) que muestran **Ícono + Nombre + Efecto exacto + Costo**, cerrables tocando el fondo o el botón `X` (`44×44px`).
+- **HUD Superior Fijo modernizado (`scenes/main/main.gd`):**
+  - Dinero + tendencia por ciclo (`+$` verde / `-$` rojo), barra de **Reputación** con color dinámico (verde/amarillo/rojo), barra de **Riesgo Sanitario** con color dinámico, botones táctiles (`>= 44×44px`) de Pausa/Play, Velocidad `1x/2x` y **Misión actual** (abre Bottom Sheet con objetivo y progreso).
+- **Barra de Navegación Inferior con alertas (`NavTabButton`):**
+  - 4 pestañas grandes (`68px` altura) con íconos (**Granja**, **Planta**, **Local**, **Corp**) y **badge circular rojo (`!`)** cuando un recurso baja del `20%` o hay una crisis activa.
+- **Acciones completas en Bottom Sheet por estación (`core/simulation_engine.gd` + `scenes/stations/*.gd`):**
+  - **Granja:** Sembrar alimento, Alimento acelerado, Comprar ganado, **Enviar a planta**, Descansar tierra (+ talar bosque / comprar alimento).
+  - **Planta:** Acelerar línea, **Limpieza / Control de calidad**, Descartar lote malo (+ procesar sano al toque / mezclar lote).
+  - **Local:** Contratar personal, Ajustar precio (`-$0.50` / `+$0.50`), **Motivar equipo**, **Limpiar local**.
+  - **Corp / HQ:** Campaña de Marketing, Relaciones Públicas / Control de daños, Lobbying / Acuerdo bajo la mesa (+ Auditoría global).
+- **Tarjetas de Asesores estilo *Tropico* (`data/missions/mission_01.json` + `scenes/main/main.gd`):**
+  - Textos cortos (máximo 2 líneas), retrato vectorial por rol y botones claros **Aceptar** / **Rechazar** con impacto exacto.
+
+### Modificado respecto a v1.5
+- Mantenida intacta la lógica de victoria/derrota de la **Misión 1**, el sistema de logros y la exportación Web single-threaded (`Godot 4.3-stable`).
+
+---
+
 ## Versión 1.5 — Estaciones 2D Interactivas y Jugabilidad Táctil Directa
 
 ### Implementado (Nuevo)

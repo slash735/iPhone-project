@@ -5,6 +5,7 @@ extends Resource
 @export var id: String = ""
 @export var advisor_name: String = "Asesor"
 @export var advisor_role: String = "Corporativo"
+@export var advisor_icon: String = "briefcase"
 @export var title: String = "Propuesta"
 @export var description: String = ""
 
@@ -25,6 +26,7 @@ static func from_dict(data: Dictionary) -> DilemmaData:
 	d.id = str(data.get("id", ""))
 	d.advisor_name = str(data.get("advisor_name", "Asesor"))
 	d.advisor_role = str(data.get("advisor_role", "Corporativo"))
+	d.advisor_icon = str(data.get("advisor_icon", "briefcase"))
 	d.title = str(data.get("title", "Propuesta"))
 	d.description = str(data.get("description", ""))
 
