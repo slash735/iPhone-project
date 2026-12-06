@@ -1,0 +1,155 @@
+{
+  "mission_id": "m01_primer_bocado",
+  "chapter_number": 1,
+  "title": "Mision 1: El Primer Bocado",
+  "briefing": "La junta directiva te da 30 dias para demostrar que BurgerCorp es rentable sin desatar un escandalo sanitario.",
+  "initial_state": {
+    "money": 2500.0,
+    "reputation": 65.0,
+    "sanitary_risk": 10.0,
+    "feed_stock": 80.0,
+    "cattle_count": 12,
+    "soil_health": 85.0,
+    "raw_meat_stock": 30.0,
+    "processed_units": 35.0,
+    "menu_price": 6.5,
+    "satisfaction": 70.0
+  },
+  "modifiers": {
+    "opex_multiplier": 1.0,
+    "demand_multiplier": 1.0,
+    "risk_multiplier": 1.0,
+    "soil_degradation_multiplier": 1.0
+  },
+  "rules": {
+    "win_mode": "reach_money_before_deadline",
+    "target_money": 5500.0,
+    "target_min_reputation": 55.0,
+    "max_days": 30,
+    "bankruptcy_limit": -500.0
+  },
+  "dilemmas": [
+    {
+      "id": "d_m01_recycled_oil",
+      "advisor_name": "Lic. Romulo",
+      "advisor_role": "Director Financiero",
+      "title": "Aceite Reciclado 'Vintage'",
+      "description": "Un proveedor nos ofrece aceite industrial a mitad de precio. Si agregamos mas sal a las papas, nadie notara el regusto metalico.",
+      "trigger": {
+        "trigger_day": 3,
+        "once": true
+      },
+      "choices": [
+        {
+          "label": "Aceptar trato",
+          "hint": "+$450 | +12 Riesgo | -5 Rep",
+          "effects": {
+            "money": 450.0,
+            "sanitary_risk": 12.0,
+            "reputation": -5.0
+          }
+        },
+        {
+          "label": "Rechazar oferta",
+          "hint": "-$120 | +5 Reputacion",
+          "effects": {
+            "money": -120.0,
+            "reputation": 5.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "d_m01_viral_challenge",
+      "advisor_name": "Toby",
+      "advisor_role": "Marketing",
+      "title": "Reto Viral de BurgerCorp",
+      "description": "Un creador local quiere grabar el reto de comer 10 MegaCombos seguidos. Pide patrocinio o subira un video quejandose del servicio.",
+      "trigger": {
+        "trigger_day": 8,
+        "once": true
+      },
+      "choices": [
+        {
+          "label": "Patrocinar reto",
+          "hint": "-$280 | +10 Reputacion",
+          "effects": {
+            "money": -280.0,
+            "reputation": 10.0
+          }
+        },
+        {
+          "label": "Ignorarlo",
+          "hint": "-6 Reputacion | $0",
+          "effects": {
+            "reputation": -6.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "d_m01_soil_boost",
+      "advisor_name": "Ing. Pardo",
+      "advisor_role": "Operaciones Granja",
+      "title": "Fertilizante Experimental",
+      "description": "El suelo esta perdiendo productividad. Podemos aplicar un quimico barato para recuperarlo rapido o invertir en abono certificado.",
+      "trigger": {
+        "min_day": 5,
+        "max_soil_health": 55.0,
+        "once": true
+      },
+      "choices": [
+        {
+          "label": "Quimico barato",
+          "hint": "-$90 | +22 Suelo | +14 Riesgo",
+          "effects": {
+            "money": -90.0,
+            "soil_health": 22.0,
+            "sanitary_risk": 14.0
+          }
+        },
+        {
+          "label": "Abono certificado",
+          "hint": "-$320 | +20 Suelo | +4 Rep",
+          "effects": {
+            "money": -320.0,
+            "soil_health": 20.0,
+            "reputation": 4.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "d_m01_inspection_visit",
+      "advisor_name": "Inspector Morales",
+      "advisor_role": "Autoridad Sanitaria",
+      "title": "Inspeccion Sorpresa",
+      "description": "Detectamos anomalias en tu cadena de suministro. Puedes pagar la multa oficial con limpieza obligatoria o hacer una 'donacion' discreta.",
+      "trigger": {
+        "min_inspection_heat": 100.0,
+        "once": false
+      },
+      "choices": [
+        {
+          "label": "Pagar multa y limpiar",
+          "hint": "-$620 | -10 Rep | -24 Riesgo",
+          "effects": {
+            "money": -620.0,
+            "reputation": -10.0,
+            "sanitary_risk": -24.0,
+            "inspection_heat": -80.0
+          }
+        },
+        {
+          "label": "'Donacion' discreta",
+          "hint": "-$360 | +8 Riesgo | Cierra acta",
+          "effects": {
+            "money": -360.0,
+            "sanitary_risk": 8.0,
+            "inspection_heat": -80.0
+          }
+        }
+      ]
+    }
+  ]
+}

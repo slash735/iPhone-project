@@ -1,0 +1,159 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/main/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://ui/components/safe_area_container.gd" id="2_safe"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0745098, 0.0862745, 0.117647, 1)
+
+[node name="SafeAreaContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_safe")
+
+[node name="RootVBox" type="VBoxContainer" parent="SafeAreaContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TopHUD" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
+layout_mode = 2
+
+[node name="HudVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/TopHUD"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="StationViewport" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="StationScroll" type="ScrollContainer" parent="SafeAreaContainer/RootVBox/StationViewport"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="StationRoot" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/StationViewport/StationScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="TickerPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
+layout_mode = 2
+
+[node name="TickerLabel" type="Label" parent="SafeAreaContainer/RootVBox/TickerPanel"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Dia 1: Operaciones iniciadas."
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="BottomNav" type="HBoxContainer" parent="SafeAreaContainer/RootVBox"]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DilemmaOverlay" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.06, 0.82)
+
+[node name="Center" type="CenterContainer" parent="DilemmaOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DilemmaCard" type="PanelContainer" parent="DilemmaOverlay/Center"]
+custom_minimum_size = Vector2(460, 260)
+layout_mode = 2
+
+[node name="DilemmaVBox" type="VBoxContainer" parent="DilemmaOverlay/Center/DilemmaCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="AdvisorLabel" type="Label" parent="DilemmaOverlay/Center/DilemmaCard/DilemmaVBox"]
+layout_mode = 2
+text = "ASESOR"
+
+[node name="DilemmaTitle" type="Label" parent="DilemmaOverlay/Center/DilemmaCard/DilemmaVBox"]
+layout_mode = 2
+text = "Propuesta"
+autowrap_mode = 3
+
+[node name="DilemmaDesc" type="Label" parent="DilemmaOverlay/Center/DilemmaCard/DilemmaVBox"]
+layout_mode = 2
+text = ""
+autowrap_mode = 3
+
+[node name="ChoicesBox" type="VBoxContainer" parent="DilemmaOverlay/Center/DilemmaCard/DilemmaVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="EndOverlay" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.06, 0.85)
+
+[node name="Center" type="CenterContainer" parent="EndOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="EndCard" type="PanelContainer" parent="EndOverlay/Center"]
+custom_minimum_size = Vector2(440, 240)
+layout_mode = 2
+
+[node name="EndVBox" type="VBoxContainer" parent="EndOverlay/Center/EndCard"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="EndTitle" type="Label" parent="EndOverlay/Center/EndCard/EndVBox"]
+layout_mode = 2
+text = "FIN DE PARTIDA"
+horizontal_alignment = 1
+
+[node name="EndReason" type="Label" parent="EndOverlay/Center/EndCard/EndVBox"]
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RestartButton" type="Button" parent="EndOverlay/Center/EndCard/EndVBox"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "Reintentar Mision"
