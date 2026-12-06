@@ -1,6 +1,6 @@
 class_name GameState
 extends Resource
-## Estado completo y serializable de la simulacion (desacoplado de la UI).
+## Estado completo de BurgerCorp v1.5 (desacoplado de las escenas visuales).
 
 # --- Contexto de Mision activa ---
 @export var mission_id: String = ""
@@ -15,32 +15,31 @@ extends Resource
 @export var reputation: float = SimConfig.START_REPUTATION
 @export var sanitary_risk: float = SimConfig.START_SANITARY_RISK
 
-# --- 1. Granja ---
+# --- 1. Granja (6 parcelas visuales) ---
+# Cada parcela: { "type": "forest"|"empty"|"crop"|"pasture"|"dead", "fertility": float }
+var farm_plots: Array = []
 @export var feed_stock: float = SimConfig.START_FEED
-@export var cattle_count: int = SimConfig.START_CATTLE
-@export var soil_health: float = SimConfig.START_SOIL_HEALTH
-@export var growth_intensity: int = SimConfig.START_GROWTH_INTENSITY
+@export var use_additives: bool = false
+@export var soil_health: float = 85.0
 
-# --- 2. Planta de Procesamiento ---
-@export var raw_meat_stock: float = SimConfig.START_RAW_MEAT
+# --- 2. Planta (4 lotes en banda transportadora) ---
+# Cada lote: { "state": "empty"|"healthy"|"sick" }
+var plant_slots: Array = []
 @export var processed_units: float = SimConfig.START_PROCESSED
-@export var line_speed: int = SimConfig.START_LINE_SPEED
-@export var qc_level: int = SimConfig.START_QC_LEVEL
+@export var plant_turbo: bool = false
 
-# --- 3. Restaurante ---
+# --- 3. Restaurante (3 empleados + fila visual) ---
+# Cada puesto: { "hired": bool, "energy": float, "slacking": bool }
+var workers: Array = []
 @export var menu_price: float = SimConfig.START_MENU_PRICE
-@export var staff_level: int = SimConfig.START_STAFF_LEVEL
 @export var satisfaction: float = SimConfig.START_SATISFACTION
+@export var queue_count: int = 2
 
-# --- 4. Corporativo / PR ---
-@export var marketing_level: int = SimConfig.START_MARKETING_LEVEL
-@export var pr_level: int = SimConfig.START_PR_LEVEL
+# --- 4. Corporativo / Oficina ---
+@export var marketing_active: bool = false
 @export var inspection_heat: float = 0.0
 
-# --- Resumen del ultimo tick (solo lectura para UI) ---
-var last_feed_prod: float = 0.0
-var last_raw_out: float = 0.0
-var last_processed_out: float = 0.0
+# --- Resumen del ultimo tick ---
 var last_demand: int = 0
 var last_sales: int = 0
 var last_unserved: int = 0
@@ -70,27 +69,39 @@ func reset() -> void:
 	reputation = SimConfig.START_REPUTATION
 	sanitary_risk = SimConfig.START_SANITARY_RISK
 
+	farm_plots = [
+		{"type": "crop", "fertility": 90.0},
+		{"type": "crop", "fertility": 90.0},
+		{"type": "pasture", "fertility": 85.0},
+		{"type": "pasture", "fertility": 85.0},
+		{"type": "empty", "fertility": 90.0},
+		{"type": "forest", "fertility": 100.0},
+	]
 	feed_stock = SimConfig.START_FEED
-	cattle_count = SimConfig.START_CATTLE
-	soil_health = SimConfig.START_SOIL_HEALTH
-	growth_intensity = SimConfig.START_GROWTH_INTENSITY
+	use_additives = false
+	recompute_soil_health()
 
-	raw_meat_stock = SimConfig.START_RAW_MEAT
+	plant_slots = [
+		{"state": "healthy"},
+		{"state": "empty"},
+		{"state": "empty"},
+		{"state": "empty"},
+	]
 	processed_units = SimConfig.START_PROCESSED
-	line_speed = SimConfig.START_LINE_SPEED
-	qc_level = SimConfig.START_QC_LEVEL
+	plant_turbo = false
 
+	workers = [
+		{"hired": true, "energy": 92.0, "slacking": false},
+		{"hired": true, "energy": 84.0, "slacking": false},
+		{"hired": false, "energy": 100.0, "slacking": false},
+	]
 	menu_price = SimConfig.START_MENU_PRICE
-	staff_level = SimConfig.START_STAFF_LEVEL
 	satisfaction = SimConfig.START_SATISFACTION
+	queue_count = 2
 
-	marketing_level = SimConfig.START_MARKETING_LEVEL
-	pr_level = SimConfig.START_PR_LEVEL
+	marketing_active = false
 	inspection_heat = 0.0
 
-	last_feed_prod = 0.0
-	last_raw_out = 0.0
-	last_processed_out = 0.0
 	last_demand = 0
 	last_sales = 0
 	last_unserved = 0
@@ -98,7 +109,7 @@ func reset() -> void:
 	last_opex = 0.0
 	last_net = 0.0
 	dilemmas_resolved = 0
-	last_log = "Dia 1: Operaciones iniciadas."
+	last_log = "Dia 1: Toca parcelas, lotes y empleados para operar BurgerCorp."
 
 	is_game_over = false
 	is_victory = false
@@ -120,10 +131,33 @@ func apply_mission(mission: MissionConfig) -> void:
 	reputation = mission.start_reputation
 	sanitary_risk = mission.start_sanitary_risk
 	feed_stock = mission.start_feed
-	cattle_count = mission.start_cattle
-	soil_health = mission.start_soil_health
-	raw_meat_stock = mission.start_raw_meat
 	processed_units = mission.start_processed
 	menu_price = mission.start_menu_price
 	satisfaction = mission.start_satisfaction
 	last_log = "%s - %s" % [mission.title, mission.briefing]
+
+
+func recompute_soil_health() -> void:
+	if farm_plots.is_empty():
+		soil_health = 100.0
+		return
+	var total: float = 0.0
+	for p in farm_plots:
+		total += float(p["fertility"])
+	soil_health = total / float(farm_plots.size())
+
+
+func count_sick_slots() -> int:
+	var c: int = 0
+	for s in plant_slots:
+		if str(s["state"]) == "sick":
+			c += 1
+	return c
+
+
+func count_slacking_workers() -> int:
+	var c: int = 0
+	for w in workers:
+		if bool(w["hired"]) and bool(w["slacking"]):
+			c += 1
+	return c

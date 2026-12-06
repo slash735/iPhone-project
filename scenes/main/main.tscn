@@ -32,42 +32,36 @@ script = ExtResource("2_safe")
 
 [node name="RootVBox" type="VBoxContainer" parent="SafeAreaContainer"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="TopHUD" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
 layout_mode = 2
 
 [node name="HudVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/TopHUD"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
 
 [node name="StationViewport" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="StationScroll" type="ScrollContainer" parent="SafeAreaContainer/RootVBox/StationViewport"]
+[node name="StationRoot" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/StationViewport"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="StationRoot" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/StationViewport/StationScroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 10
 
 [node name="TickerPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
 layout_mode = 2
 
 [node name="TickerLabel" type="Label" parent="SafeAreaContainer/RootVBox/TickerPanel"]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 text = "Dia 1: Operaciones iniciadas."
 vertical_alignment = 1
 autowrap_mode = 3
 
 [node name="BottomNav" type="HBoxContainer" parent="SafeAreaContainer/RootVBox"]
-custom_minimum_size = Vector2(0, 62)
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 theme_override_constants/separation = 6
 

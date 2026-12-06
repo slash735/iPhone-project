@@ -4,6 +4,27 @@ Registro incremental de versiones del proyecto. Cada versión documenta qué se 
 
 ---
 
+## Versión 1.5 — Estaciones 2D Interactivas y Jugabilidad Táctil Directa
+
+### Implementado (Nuevo)
+- **Separación modular en 4 escenas 2D interactivas (`scenes/stations/`):**
+  - `scenes/stations/farm_station.gd`: Tablero 3×2 de **6 parcelas dibujadas en 2D** (Bosque, Tierra libre, Cereal animado, Corral con vacas y Tierra árida). Tocar una parcela permite talar bosque, sembrar cereal, instalar corrales, dejar descansar el suelo o rehabilitar tierra árida, más toggle de **Aditivos Químicos** con efecto visual.
+  - `scenes/stations/plant_station.gd`: **Banda transportadora 2D animada** con 4 lotes interactivos. Tocar lotes **SANOS** los procesa al instante (+16 combos); los lotes **ENFERMOS** parpadean en rojo y presentan decisión directa de 1 toque (**Descartar** vs **Mezclar igual**).
+  - `scenes/stations/restaurant_station.gd`: **Diorama 2D del restaurante** con hamburguesas visibles en la parrilla, **fila animada de clientes** que cambian de expresión según satisfacción y **3 puestos táctiles de empleados** (contratar, regañar gratis o dar bono cuando se distraen con `Zzz!`), más control rápido de precio.
+  - `scenes/stations/corporate_station.gd`: **Sala de juntas 2×2** con íconos vectoriales y 4 acciones ejecutivas directas (**TV/Redes ON-OFF**, **Limpieza Sanitaria**, **Lobby Político** y **Campaña Eco**) + termómetro de inspección.
+
+### Modificado respecto a v1.4
+- **Jugabilidad simplificada y más directa:** Eliminados menús/niveles abstractos tipo hoja de cálculo en favor de acciones táctiles con causa-efecto inmediato sobre el tablero 2D.
+- `scenes/main/main.tscn` y `scenes/main/main.gd`: Eliminado `ScrollContainer` para que cada estación encaje completa en la pantalla del iPhone sin scroll; pestañas inferiores resaltan en rojo cuando hay lotes enfermos o empleados distraídos.
+- `core/game_state.gd`, `core/simulation_engine.gd`, `core/sim_config.gd` y `core/achievement_manager.gd`: Modelo actualizado para parcelas, banda de lotes, energía/distracción de empleados y nuevo logro *"Nadie se Dará Cuenta"* al mezclar un lote enfermo.
+
+### Aún pendiente (No incluido en v1.5)
+- Arte 2D ilustrado/sprites reemplazando el dibujo vectorial procedural (sin tocar el motor).
+- Pantalla de selección de capítulos (Misión 2, Misión 3...) y modo libre infinito.
+- Persistencia local de progreso/logros y efectos de sonido + feedback háptico.
+
+---
+
 ## Versión 1.4 — Hotfix de Compilación Godot 4.3 Headless y Exportación Web
 
 ### Corregido
