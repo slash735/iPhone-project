@@ -1,0 +1,15 @@
+# Godot 4+ specific ignores
+.godot/
+build/
+
+# Godot-specific ignores
+*.translation
+
+# Imported textures and samples from Shadow/Legacy
+.import/
+export.cfg
+export_credentials.cfg
+
+# OS files
+.DS_Store
+Thumbs.db
