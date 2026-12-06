@@ -654,14 +654,14 @@ func _create_action_btn(text: String) -> Button:
 	return btn
 
 
-func _add_selector_row(parent: Control, labels: PackedStringArray, callback: Callable) -> Array[Button]:
+func _add_selector_row(parent: Control, labels: Array, callback: Callable) -> Array[Button]:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	parent.add_child(row)
 
 	var buttons: Array[Button] = []
 	for i in range(labels.size()):
-		var btn := _create_action_btn(labels[i])
+		var btn := _create_action_btn(str(labels[i]))
 		var idx: int = i
 		btn.pressed.connect(func() -> void: callback.call(idx))
 		row.add_child(btn)

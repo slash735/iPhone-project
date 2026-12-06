@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -59,9 +62,17 @@ jobs:
 
       - name: Import project and export Web build
         run: |
-          "$HOME/.cache/godot-ci/godot" --headless --path . --import
+          "$HOME/.cache/godot-ci/godot" --headless --path . --import 2>&1 | tee /tmp/godot_import.log
+          if grep -q "SCRIPT ERROR:" /tmp/godot_import.log; then
+            echo "Error: se detectaron errores de GDScript durante el import."
+            exit 1
+          fi
           mkdir -p build/web
-          "$HOME/.cache/godot-ci/godot" --headless --path . --export-release "Web" build/web/index.html
+          "$HOME/.cache/godot-ci/godot" --headless --path . --export-release "Web" build/web/index.html 2>&1 | tee /tmp/godot_export.log
+          if grep -q "SCRIPT ERROR:" /tmp/godot_export.log; then
+            echo "Error: se detectaron errores de GDScript durante el export."
+            exit 1
+          fi
           for f in index.html index.js index.wasm index.pck; do
             test -f "build/web/$f" || { echo "Error: falta build/web/$f"; exit 1; }
           done
@@ -69,11 +80,13 @@ jobs:
           ls -lh build/web
 
       - name: Upload GitHub Pages artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     environment:

@@ -11,8 +11,8 @@ config_version=5
 [application]
 
 config/name="BurgerCorp"
-config/description="Prototipo MVP v1.3 - Simulador de cadena de comida rapida y satira corporativa para iOS (Portrait) y Web."
-config/version="1.3"
+config/description="Prototipo MVP v1.4 - Simulador de cadena de comida rapida y satira corporativa para iOS (Portrait) y Web."
+config/version="1.4"
 run/main_scene="res://scenes/main/main.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
 config/icon="res://icon.svg"
@@ -41,3 +41,5 @@ pointing/emulate_touch_from_mouse=true
 renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="mobile"
 renderer/rendering_method.web="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+textures/vram_compression/import_s3tc_bptc=true

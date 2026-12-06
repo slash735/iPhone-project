@@ -4,6 +4,15 @@ Registro incremental de versiones del proyecto. Cada versión documenta qué se 
 
 ---
 
+## Versión 1.4 — Hotfix de Compilación Godot 4.3 Headless y Exportación Web
+
+### Corregido
+- `core/sim_config.gd` y `scenes/main/main.gd`: Reemplazados constructores `PackedStringArray(...)` / `PackedFloat32Array(...)` en constantes por literales `const ...: Array = [...]` compatibles con el parser de constantes de Godot `4.3-stable`.
+- `project.godot`: Habilitada compresión de texturas VRAM `textures/vram_compression/import_etc2_astc=true` y `import_s3tc_bptc=true` (requerida por Godot 4.3 al exportar Web con soporte móvil + escritorio).
+- `.github/workflows/deploy-web.yml`: Añadida verificación automática en `pull_request` (compilación sin despliegue) y detección explícita de `SCRIPT ERROR:` en CI para validar antes de cada merge.
+
+---
+
 ## Versión 1.3 — Exportación Web Single-Threaded (Safari iOS) + CI/CD a GitHub Pages
 
 ### Implementado (Nuevo)
