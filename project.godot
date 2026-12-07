@@ -11,8 +11,8 @@ config_version=5
 [application]
 
 config/name="BurgerCorp"
-config/description="BurgerCorp v1.8 - Sistema de personajes 2D (FSM 7 estados, movimiento 4D, Y-sort y puntos de interaccion)."
-config/version="1.8"
+config/description="BurgerCorp v1.9 - Interfaz arcade clasica 2000s a pantalla completa con escenas 2D interactivas (sin dilemas emergentes)."
+config/version="1.9"
 run/main_scene="res://scenes/main/main.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
 config/icon="res://icon.svg"

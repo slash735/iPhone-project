@@ -637,7 +637,10 @@ func _process_tick() -> void:
 
 	state.day += 1
 
-	var next_dilemma: DilemmaData = _dilemma_manager.evaluate_tick(state)
+	var next_dilemma: DilemmaData = null
+	if SimConfig.ENABLE_DILEMMAS:
+		next_dilemma = _dilemma_manager.evaluate_tick(state)
+
 	if next_dilemma != null:
 		_trigger_dilemma(next_dilemma)
 	elif state.inspection_heat >= 100.0:

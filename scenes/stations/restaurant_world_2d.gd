@@ -1,9 +1,14 @@
 class_name RestaurantWorld2D
 extends Control
-## Escenario piloto 2D con Y-sorting real, colisiones, puntos de interaccion
-## y personajes animados en 4 direcciones (v1.8 - Fase 1).
+## Escenario 2D a pantalla completa del Restaurante (v1.9).
+## - Y-sorting real con mostrador y barandal (DepthProp2D).
+## - Personajes en 4 direcciones (CharacterController2D + FSM 7 estados).
+## - Puestos tactiles directos en escena: Parrilla, Caja/Precio, Empleados, Contratar y Limpiar.
 
-signal point_tapped(point_id: String)
+signal worker_tapped(worker_idx: int)
+signal hire_spot_tapped(worker_idx: int)
+signal counter_tapped()
+signal clean_tapped()
 
 const PASSAGE_X_RATIO: float = 0.87
 
@@ -12,24 +17,21 @@ var _walls_body: StaticBody2D
 var _counter_prop: DepthProp2D
 var _rail_prop: DepthProp2D
 
-var _points: Dictionary = {} # point_id -> InteractionPoint
-var _worker_actors: Array = [] # 3 slots sincronizados con GameState.workers
+var _points: Dictionary = {}
+var _worker_actors: Array = []
 var _worker_phases: Array = [0, 1, 2]
+var _hire_spots: Array = []
 var _customer_actors: Array = []
 
-var _burgers_ready: int = 20
-var _last_sales: int = 0
-var _last_demand: int = 0
-var _satisfaction: float = 70.0
 var _layout_ready: bool = false
-
+var _last_state: GameState = null
 var _tap_feedback_pos: Vector2 = Vector2.ZERO
 var _tap_feedback_alpha: float = 0.0
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(0, 212)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
@@ -52,31 +54,32 @@ func _build_world_objects() -> void:
 	_walls_body.collision_mask = 0
 	_world_root.add_child(_walls_body)
 
-	# Props con profundidad Y (los personajes pasan detras y delante de ambos)
+	# Props con profundidad Y (personajes pasan detras y delante)
 	_counter_prop = DepthProp2D.new()
-	_counter_prop.configure("counter", 290.0, 26.0, 14.0, "PIDE AQUI")
+	_counter_prop.configure("counter", 310.0, 36.0, 16.0, "PIDE AQUI")
 	_world_root.add_child(_counter_prop)
 
 	_rail_prop = DepthProp2D.new()
-	_rail_prop.configure("rail", 180.0, 20.0, 8.0, "")
+	_rail_prop.configure("rail", 210.0, 26.0, 10.0, "")
 	_world_root.add_child(_rail_prop)
 
-	# Puntos de interaccion del escenario
-	_add_point("grill", "Parrilla", CharacterStateMachine.State.WORK, CharacterStateMachine.Facing.UP, 1.3, true, true, "burger_tray", false, Color(0.98, 0.56, 0.22, 0.78))
-	_add_point("register", "Caja", CharacterStateMachine.State.INTERACT, CharacterStateMachine.Facing.DOWN, 1.1, true, true, "", true, Color(0.98, 0.84, 0.24, 0.78))
-	_add_point("clean", "Limpiar", CharacterStateMachine.State.WORK, CharacterStateMachine.Facing.DOWN, 1.4, true, true, "", false, Color(0.32, 0.86, 0.72, 0.78))
-	_add_point("pickup", "Recoger", CharacterStateMachine.State.INTERACT, CharacterStateMachine.Facing.UP, 1.3, true, false, "burger_tray", false, Color(0.45, 0.84, 0.45, 0.65))
-	_add_point("queue_0", "Fila 1", CharacterStateMachine.State.IDLE, CharacterStateMachine.Facing.UP, 1.5, false, false, "", false, Color(0.65, 0.75, 0.90, 0.45))
-	_add_point("queue_1", "Fila 2", CharacterStateMachine.State.IDLE, CharacterStateMachine.Facing.UP, 1.5, false, false, "", false, Color(0.65, 0.75, 0.90, 0.45))
-	_add_point("queue_2", "Fila 3", CharacterStateMachine.State.IDLE, CharacterStateMachine.Facing.UP, 1.5, false, false, "", false, Color(0.65, 0.75, 0.90, 0.45))
+	# Puntos de interaccion
+	_add_point("grill", "PARRILLA", CharacterStateMachine.State.WORK, CharacterStateMachine.Facing.UP, 1.3, true, true, "burger_tray", false, Color(0.98, 0.56, 0.20, 0.85))
+	_add_point("register", "CAJA", CharacterStateMachine.State.INTERACT, CharacterStateMachine.Facing.DOWN, 1.1, true, true, "", true, Color(0.98, 0.84, 0.22, 0.85))
+	_add_point("clean", "LIMPIAR", CharacterStateMachine.State.WORK, CharacterStateMachine.Facing.DOWN, 1.4, true, true, "", false, Color(0.30, 0.88, 0.72, 0.85))
+	_add_point("pickup", "RECOGER", CharacterStateMachine.State.INTERACT, CharacterStateMachine.Facing.UP, 1.3, true, false, "burger_tray", false, Color(0.45, 0.86, 0.45, 0.65))
+	_add_point("queue_0", "Fila 1", CharacterStateMachine.State.IDLE, CharacterStateMachine.Facing.UP, 1.6, false, false, "", false, Color(0.65, 0.75, 0.90, 0.40))
+	_add_point("queue_1", "Fila 2", CharacterStateMachine.State.IDLE, CharacterStateMachine.Facing.UP, 1.6, false, false, "", false, Color(0.65, 0.75, 0.90, 0.40))
+	_add_point("queue_2", "Fila 3", CharacterStateMachine.State.IDLE, CharacterStateMachine.Facing.UP, 1.6, false, false, "", false, Color(0.65, 0.75, 0.90, 0.40))
 
-	# 3 Empleados (Worker 1 habilita tambien teclado WASD/flechas en escritorio)
+	# 3 Empleados animados + puestos de contratacion cuando estan libres
+	var char_h: float = SimConfig.CHAR_TARGET_HEIGHT * 1.25
 	for i in range(SimConfig.WORKER_COUNT):
 		var actor := CharacterController2D.new()
 		actor.actor_id = "worker_%d" % i
 		actor.profile_id = "worker"
-		actor.move_speed = SimConfig.CHAR_DEFAULT_SPEED
-		actor.target_height_px = SimConfig.CHAR_TARGET_HEIGHT
+		actor.move_speed = SimConfig.CHAR_DEFAULT_SPEED * 1.15
+		actor.target_height_px = char_h
 		actor.player_controlled = (i == 0)
 		actor.visible = false
 		var w_idx: int = i
@@ -85,14 +88,15 @@ func _build_world_objects() -> void:
 		)
 		_world_root.add_child(actor)
 		_worker_actors.append(actor)
+		_hire_spots.append(Vector2.ZERO)
 
-	# 3 Clientes dinamicos en la zona frontal
-	for c in range(3):
+	# 4 Clientes animados en el salon
+	for c in range(4):
 		var cust := CharacterController2D.new()
 		cust.actor_id = "customer_%d" % c
 		cust.profile_id = "customer_1" if (c % 2 == 0) else "customer_2"
-		cust.move_speed = SimConfig.CHAR_CUSTOMER_SPEED
-		cust.target_height_px = SimConfig.CHAR_TARGET_HEIGHT * 0.96
+		cust.move_speed = SimConfig.CHAR_CUSTOMER_SPEED * 1.1
+		cust.target_height_px = char_h * 0.95
 		cust.visible = false
 		var c_idx: int = c
 		cust.interaction_finished.connect(func(_a: CharacterController2D, pt: InteractionPoint) -> void:
@@ -131,53 +135,54 @@ func _add_point(
 
 
 func _layout_world() -> void:
-	var w: float = maxf(320.0, size.x)
-	var h: float = maxf(180.0, size.y)
+	var w: float = maxf(360.0, size.x)
+	var h: float = maxf(400.0, size.y)
 
-	# Mostrador central (Y = 0.56*h) con pasillo libre a la derecha (x > 0.78*w)
-	var counter_w: float = clampf(w * 0.58, 180.0, 310.0)
-	_counter_prop.configure("counter", counter_w, 24.0, 14.0, "PIDE AQUI")
-	_counter_prop.position = Vector2(w * 0.40, h * 0.58)
+	# Mostrador central con pasillo lateral derecho para rodearlo
+	var counter_w: float = clampf(w * 0.62, 220.0, 340.0)
+	_counter_prop.configure("counter", counter_w, 36.0, 16.0, "PIDE AQUI")
+	_counter_prop.position = Vector2(w * 0.39, h * 0.56)
 
-	# Barandal de fila en el salon (Y = 0.80*h)
-	var rail_w: float = clampf(w * 0.36, 120.0, 195.0)
-	_rail_prop.configure("rail", rail_w, 18.0, 8.0, "")
-	_rail_prop.position = Vector2(w * 0.45, h * 0.81)
+	# Barandal de fila en el salon
+	var rail_w: float = clampf(w * 0.42, 150.0, 230.0)
+	_rail_prop.configure("rail", rail_w, 26.0, 10.0, "")
+	_rail_prop.position = Vector2(w * 0.44, h * 0.76)
 
-	# Posiciones de los puntos de interaccion
-	_points["grill"].position = Vector2(w * 0.22, h * 0.43)
-	_points["register"].position = Vector2(w * 0.46, h * 0.45)
-	_points["pickup"].position = Vector2(w * 0.55, h * 0.67)
-	_points["clean"].position = Vector2(w * 0.20, h * 0.88)
-	_points["queue_0"].position = Vector2(w * 0.36, h * 0.68)
-	_points["queue_1"].position = Vector2(w * 0.44, h * 0.90)
-	_points["queue_2"].position = Vector2(w * 0.68, h * 0.88)
+	# Puntos de interaccion bien distribuidos en toda la altura de la escena
+	_points["grill"].position = Vector2(w * 0.22, h * 0.40)
+	_points["register"].position = Vector2(w * 0.48, h * 0.44)
+	_points["pickup"].position = Vector2(w * 0.56, h * 0.65)
+	_points["clean"].position = Vector2(w * 0.22, h * 0.85)
+	_points["queue_0"].position = Vector2(w * 0.34, h * 0.66)
+	_points["queue_1"].position = Vector2(w * 0.42, h * 0.86)
+	_points["queue_2"].position = Vector2(w * 0.72, h * 0.84)
+
+	_hire_spots = [
+		Vector2(w * 0.22, h * 0.48),
+		Vector2(w * 0.48, h * 0.48),
+		Vector2(w * 0.72, h * 0.44),
+	]
 
 	_rebuild_bounds(w, h)
 
 	if not _layout_ready:
 		_layout_ready = true
-		var spawn_positions := [
-			Vector2(w * 0.28, h * 0.46),
-			Vector2(w * 0.54, h * 0.46),
-			Vector2(w * 0.72, h * 0.48),
-		]
 		for i in range(_worker_actors.size()):
 			var actor: CharacterController2D = _worker_actors[i]
-			actor.position = spawn_positions[i]
+			actor.position = _hire_spots[i]
 		for c in range(_customer_actors.size()):
 			var cust: CharacterController2D = _customer_actors[c]
-			cust.position = Vector2(w * (0.36 + float(c) * 0.18), h * (0.68 if c == 0 else 0.90))
+			cust.position = Vector2(w * (0.28 + float(c) * 0.17), h * (0.66 if c % 2 == 0 else 0.86))
 	else:
 		for actor in _worker_actors:
 			actor.position = Vector2(
-				clampf(actor.position.x, 18.0, w - 18.0),
-				clampf(actor.position.y, h * 0.34, h - 10.0)
+				clampf(actor.position.x, 22.0, w - 22.0),
+				clampf(actor.position.y, h * 0.28, h - 20.0)
 			)
 		for cust in _customer_actors:
 			cust.position = Vector2(
-				clampf(cust.position.x, 18.0, w - 18.0),
-				clampf(cust.position.y, h * 0.64, h - 10.0)
+				clampf(cust.position.x, 22.0, w - 22.0),
+				clampf(cust.position.y, h * 0.62, h - 20.0)
 			)
 
 	queue_redraw()
@@ -187,12 +192,12 @@ func _rebuild_bounds(w: float, h: float) -> void:
 	for child in _walls_body.get_children():
 		child.queue_free()
 
-	var thickness: float = 16.0
+	var thickness: float = 18.0
 	var walls := [
-		[Vector2(w * 0.5, h * 0.30 - thickness * 0.5), Vector2(w, thickness)], # Techo cocina
-		[Vector2(w * 0.5, h - 2.0 + thickness * 0.5), Vector2(w, thickness)], # Borde inferior
-		[Vector2(6.0 - thickness * 0.5, h * 0.5), Vector2(thickness, h)], # Pared izquierda
-		[Vector2(w - 6.0 + thickness * 0.5, h * 0.5), Vector2(thickness, h)], # Pared derecha
+		[Vector2(w * 0.5, h * 0.24 - thickness * 0.5), Vector2(w, thickness)],
+		[Vector2(w * 0.5, h - 6.0 + thickness * 0.5), Vector2(w, thickness)],
+		[Vector2(10.0 - thickness * 0.5, h * 0.5), Vector2(thickness, h)],
+		[Vector2(w - 10.0 + thickness * 0.5, h * 0.5), Vector2(thickness, h)],
 	]
 	for spec in walls:
 		var cs := CollisionShape2D.new()
@@ -204,12 +209,9 @@ func _rebuild_bounds(w: float, h: float) -> void:
 
 
 func sync_from_state(s: GameState) -> void:
-	_burgers_ready = int(floorf(s.processed_units))
-	_last_sales = s.last_sales
-	_last_demand = s.last_demand
-	_satisfaction = s.satisfaction
+	_last_state = s
+	var char_h: float = SimConfig.CHAR_TARGET_HEIGHT * 1.25
 
-	# 1. Sincronizar empleados contratados y estados (star / normal / disabled)
 	for i in range(mini(_worker_actors.size(), s.workers.size())):
 		var actor: CharacterController2D = _worker_actors[i]
 		var w_data: Dictionary = s.workers[i]
@@ -222,13 +224,12 @@ func sync_from_state(s: GameState) -> void:
 			actor.cancel_navigation()
 			continue
 
-		actor.set_profile("worker_star" if energy >= 85.0 else "worker", SimConfig.CHAR_TARGET_HEIGHT)
+		actor.set_profile("worker_star" if energy >= 85.0 else "worker", char_h)
 		actor.set_disabled(slacking)
 		if (not slacking) and (not actor.is_busy()) and _layout_ready:
 			_assign_next_worker_task(i)
 
-	# 2. Sincronizar clientes visibles segun fila y satisfaccion
-	var active_custs: int = clampi(int(ceilf(float(s.queue_count) / 3.0)), 1, _customer_actors.size())
+	var active_custs: int = clampi(int(ceilf(float(s.queue_count) / 2.5)), 1, _customer_actors.size())
 	var angry: bool = s.satisfaction < 38.0
 	for c in range(_customer_actors.size()):
 		var cust: CharacterController2D = _customer_actors[c]
@@ -261,7 +262,6 @@ func _assign_next_worker_task(w_idx: int) -> void:
 
 	var pt: InteractionPoint = _points.get(target_id, null)
 	if pt == null or not pt.is_available(actor):
-		# Buscar alternativa libre
 		for alt_id in ["grill", "register", "clean"]:
 			var alt_pt: InteractionPoint = _points[alt_id]
 			if alt_pt.is_available(actor):
@@ -283,7 +283,7 @@ func _assign_next_customer_task(c_idx: int) -> void:
 	if cust.state_machine.is_movement_locked():
 		return
 	var target_ids := ["pickup", "queue_0", "queue_1", "queue_2"]
-	var pick_id: String = target_ids[(c_idx + int(Time.get_ticks_msec() / 1500)) % target_ids.size()]
+	var pick_id: String = target_ids[(c_idx + int(Time.get_ticks_msec() / 1600)) % target_ids.size()]
 	var pt: InteractionPoint = _points.get(pick_id, null)
 	if pt != null and pt.is_available(cust):
 		var via: Array = _compute_rail_waypoints(cust.position, pt.get_stand_position())
@@ -300,10 +300,9 @@ func _compute_counter_waypoints(from_pos: Vector2, to_pos: Vector2) -> Array:
 	var crossing_counter: bool = (from_pos.y < counter_y and to_pos.y > counter_y) or (from_pos.y > counter_y and to_pos.y < counter_y)
 	if not crossing_counter:
 		return []
-	# Rodea el mostrador por el pasillo derecho para evitar colision frontal y lucir el Y-sort
 	var pass_x: float = size.x * PASSAGE_X_RATIO
-	var before_y: float = counter_y - 24.0 if from_pos.y < counter_y else counter_y + 22.0
-	var after_y: float = counter_y + 22.0 if from_pos.y < counter_y else counter_y - 24.0
+	var before_y: float = counter_y - 34.0 if from_pos.y < counter_y else counter_y + 28.0
+	var after_y: float = counter_y + 28.0 if from_pos.y < counter_y else counter_y - 34.0
 	return [Vector2(pass_x, before_y), Vector2(pass_x, after_y)]
 
 
@@ -318,17 +317,50 @@ func _compute_rail_waypoints(from_pos: Vector2, to_pos: Vector2) -> Array:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var tap_pos: Vector2 = event.position
-		_handle_floor_tap(tap_pos)
+		_handle_scene_tap(event.position)
 		accept_event()
 
 
-func _handle_floor_tap(tap_pos: Vector2) -> void:
+func _handle_scene_tap(tap_pos: Vector2) -> void:
 	_tap_feedback_pos = tap_pos
 	_tap_feedback_alpha = 1.0
 	queue_redraw()
 
-	# Buscar el primer empleado contratado y disponible para obedecer el toque
+	# 1. Toco directamente a un empleado visible? -> abrir menu de ese empleado
+	for i in range(_worker_actors.size()):
+		var actor: CharacterController2D = _worker_actors[i]
+		if not actor.visible:
+			continue
+		var body_center := actor.position + Vector2(0.0, -40.0)
+		if tap_pos.distance_to(body_center) <= 44.0:
+			worker_tapped.emit(i)
+			return
+
+	# 2. Toco un puesto libre de contratacion? -> contratar / abrir menu
+	if _last_state != null:
+		for i in range(mini(_hire_spots.size(), _last_state.workers.size())):
+			if not bool(_last_state.workers[i]["hired"]):
+				if tap_pos.distance_to(_hire_spots[i]) <= 46.0:
+					hire_spot_tapped.emit(i)
+					return
+
+	# 3. Toco el mostrador / caja? -> menu de precio y caja
+	var counter_rect := Rect2(
+		_counter_prop.position.x - _counter_prop.prop_width * 0.5,
+		_counter_prop.position.y - _counter_prop.prop_height - 14.0,
+		_counter_prop.prop_width,
+		_counter_prop.prop_height + 24.0
+	)
+	if counter_rect.has_point(tap_pos):
+		counter_tapped.emit()
+		return
+
+	# 4. Toco el punto de limpieza? -> menu limpiar local
+	if tap_pos.distance_to(_points["clean"].get_stand_position()) <= 36.0:
+		clean_tapped.emit()
+		return
+
+	# 5. Toco cualquier otro punto del piso -> mover al primer empleado disponible en 4 direcciones
 	var active_worker: CharacterController2D = null
 	for actor in _worker_actors:
 		if actor.visible and not actor.state_machine.is_movement_locked():
@@ -337,19 +369,10 @@ func _handle_floor_tap(tap_pos: Vector2) -> void:
 	if active_worker == null:
 		return
 
-	# Comprobar si el usuario toco cerca de un punto de interaccion
 	var clamped := Vector2(
-		clampf(tap_pos.x, 20.0, maxf(24.0, size.x - 20.0)),
-		clampf(tap_pos.y, size.y * 0.36, maxf(size.y * 0.40, size.y - 12.0))
+		clampf(tap_pos.x, 22.0, maxf(26.0, size.x - 22.0)),
+		clampf(tap_pos.y, size.y * 0.30, maxf(size.y * 0.34, size.y - 20.0))
 	)
-	for pt_id in ["grill", "register", "clean"]:
-		var pt: InteractionPoint = _points[pt_id]
-		if tap_pos.distance_to(pt.get_stand_position()) <= 34.0 and pt.is_available(active_worker):
-			var via: Array = _compute_counter_waypoints(active_worker.position, pt.get_stand_position())
-			active_worker.move_to_interaction(pt, via)
-			point_tapped.emit(pt_id)
-			return
-
 	var move_via: Array = _compute_counter_waypoints(active_worker.position, clamped)
 	move_via.append(clamped)
 	active_worker.move_along_path(move_via, null)
@@ -357,7 +380,7 @@ func _handle_floor_tap(tap_pos: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	if _tap_feedback_alpha > 0.0:
-		_tap_feedback_alpha = maxf(0.0, _tap_feedback_alpha - delta * 2.5)
+		_tap_feedback_alpha = maxf(0.0, _tap_feedback_alpha - delta * 2.6)
 		queue_redraw()
 
 
@@ -366,19 +389,33 @@ func _draw() -> void:
 	var bg: Texture2D = ArtAssets.get_tex("restaurant_bg")
 	if bg != null:
 		ArtAssets.draw_tex_cover(self, bg, rect)
-		draw_rect(rect, Color(0.05, 0.06, 0.09, 0.24))
+		draw_rect(rect, Color(0.04, 0.04, 0.06, 0.14))
 	else:
-		draw_rect(rect, Color(0.16, 0.14, 0.18))
+		draw_rect(rect, Color(0.18, 0.15, 0.14))
 
-	# Anillo sutil en el piso cuando el jugador toca para mover al empleado
-	if _tap_feedback_alpha > 0.0:
-		var r: float = 8.0 + (1.0 - _tap_feedback_alpha) * 14.0
-		draw_arc(_tap_feedback_pos, r, 0.0, TAU, 20, Color(0.98, 0.84, 0.28, _tap_feedback_alpha), 2.0)
-
-	# Cinta superior oscura legible con resumen en vivo
-	draw_rect(Rect2(0, 0, size.x, 26), Color(0.06, 0.08, 0.12, 0.84))
 	var font: Font = ThemeDB.fallback_font
-	draw_string(font, Vector2(10, 18), "Combos: %d | Ventas: %d/%d | Satisf: %.0f%% | Toca piso/puesto" % [
-		_burgers_ready, _last_sales, _last_demand, _satisfaction
-	], HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 11, Color(0.98, 0.96, 0.90))
-	draw_rect(rect.grow(-1), Color(0.26, 0.30, 0.38), false, 1.5)
+
+	# Etiquetas sutiles sobre los puntos interactivos en escena
+	for pt_id in ["grill", "register", "clean"]:
+		if not _points.has(pt_id):
+			continue
+		var pt: InteractionPoint = _points[pt_id]
+		var p: Vector2 = pt.position + Vector2(0.0, 18.0)
+		draw_rect(Rect2(p.x - 32.0, p.y - 9.0, 64.0, 15.0), Color(0.54, 0.06, 0.06, 0.82))
+		draw_string(font, Vector2(p.x - 32.0, p.y + 2.0), pt.display_label, HORIZONTAL_ALIGNMENT_CENTER, 64.0, 9, Color(1.0, 0.94, 0.72))
+
+	# Puestos vacios "+ Contratar" directo en la cocina (estilo clasico)
+	if _last_state != null:
+		for i in range(mini(_hire_spots.size(), _last_state.workers.size())):
+			if not bool(_last_state.workers[i]["hired"]):
+				var sp: Vector2 = _hire_spots[i]
+				var box := Rect2(sp.x - 42.0, sp.y - 26.0, 84.0, 36.0)
+				draw_rect(box, Color(0.10, 0.36, 0.62, 0.88))
+				draw_rect(box, Color(1.0, 0.88, 0.24), false, 2.0)
+				draw_string(font, Vector2(box.position.x, box.position.y + 15.0), "+ CONTRATAR", HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 10, Color.WHITE)
+				draw_string(font, Vector2(box.position.x, box.position.y + 29.0), "-$%d" % int(SimConfig.WORKER_HIRE_COST), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 10, Color(0.98, 0.90, 0.36))
+
+	# Anillo feedback al tocar el piso
+	if _tap_feedback_alpha > 0.0:
+		var r: float = 10.0 + (1.0 - _tap_feedback_alpha) * 18.0
+		draw_arc(_tap_feedback_pos, r, 0.0, TAU, 20, Color(1.0, 0.88, 0.24, _tap_feedback_alpha), 2.5)

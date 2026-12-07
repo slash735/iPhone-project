@@ -19,51 +19,50 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.0666667, 0.0784314, 0.109804, 1)
+color = Color(0.11, 0.08, 0.07, 1)
 
-[node name="SafeAreaContainer" type="MarginContainer" parent="."]
+[node name="MainLayout" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("2_safe")
+theme_override_constants/separation = 0
 
-[node name="RootVBox" type="VBoxContainer" parent="SafeAreaContainer"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="TopHUD" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
-layout_mode = 2
-
-[node name="HudVBox" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/TopHUD"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="StationViewport" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="StationRoot" type="VBoxContainer" parent="SafeAreaContainer/RootVBox/StationViewport"]
+[node name="StageArea" type="Control" parent="MainLayout"]
+clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="TickerPanel" type="PanelContainer" parent="SafeAreaContainer/RootVBox"]
-layout_mode = 2
+[node name="StationRoot" type="Control" parent="MainLayout/StageArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="TickerLabel" type="Label" parent="SafeAreaContainer/RootVBox/TickerPanel"]
-custom_minimum_size = Vector2(0, 34)
+[node name="BottomDockHost" type="Control" parent="MainLayout"]
+custom_minimum_size = Vector2(0, 152)
 layout_mode = 2
-text = "Dia 1: Operaciones iniciadas."
-vertical_alignment = 1
-autowrap_mode = 3
+size_flags_horizontal = 3
 
-[node name="BottomNav" type="HBoxContainer" parent="SafeAreaContainer/RootVBox"]
-custom_minimum_size = Vector2(0, 68)
+[node name="TopSafeOverlay" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 132.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("2_safe")
+
+[node name="TopFloatingRow" type="HBoxContainer" parent="TopSafeOverlay"]
 layout_mode = 2
-theme_override_constants/separation = 6
+size_flags_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
 
 [node name="SheetLayer" type="Control" parent="."]
 layout_mode = 1

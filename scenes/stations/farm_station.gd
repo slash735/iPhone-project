@@ -1,15 +1,14 @@
 class_name FarmStation
 extends Control
-## Estacion 1 (v1.7): Fondo ilustrado de Granja + 6 parcelas 2D con sprites reales
-## (parcelas, grano normal/acelerado, vacas sanas/enfermas, camion ganadero).
+## Estacion 1 (v1.9): Granja a pantalla completa sobre farm_bg.jpg con 6 parcelas
+## ilustradas tactiles, camion ganadero directo y boton de alimento acelerado.
 
 signal sheet_requested(title: String, subtitle: String, actions: Array)
 
 var _selected_plot: int = 0
-var _feed_label: Label
-var _soil_label: Label
 var _truck_btn: TruckButton
-var _actions_btn: Button
+var _additives_pill: Button
+var _feed_pill: Button
 var _plot_tiles: Array = []
 
 
@@ -18,34 +17,19 @@ func _ready() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	clip_contents = true
 
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_top", 104)
+	margin.add_theme_constant_override("margin_left", 10)
+	margin.add_theme_constant_override("margin_right", 10)
+	margin.add_theme_constant_override("margin_bottom", 8)
+	add_child(margin)
+
 	var vbox := VBoxContainer.new()
-	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vbox.add_theme_constant_override("separation", 8)
-	add_child(vbox)
+	vbox.add_theme_constant_override("separation", 10)
+	margin.add_child(vbox)
 
-	# Encabezado semi-oscuro legible sobre el fondo ilustrado
-	var top_panel := PanelContainer.new()
-	var top_st := StyleBoxFlat.new()
-	top_st.bg_color = Color(0.07, 0.09, 0.13, 0.82)
-	top_st.set_corner_radius_all(8)
-	top_st.set_content_margin_all(6)
-	top_panel.add_theme_stylebox_override("panel", top_st)
-	vbox.add_child(top_panel)
-
-	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 8)
-	top_panel.add_child(top_row)
-
-	_feed_label = Label.new()
-	_feed_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_feed_label.add_theme_font_size_override("font_size", 13)
-	top_row.add_child(_feed_label)
-
-	_soil_label = Label.new()
-	_soil_label.add_theme_font_size_override("font_size", 13)
-	top_row.add_child(_soil_label)
-
-	# Tablero 3x2 de parcelas ilustradas
+	# Tablero 3x2 de parcelas ilustradas ocupando el escenario
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -66,7 +50,7 @@ func _ready() -> void:
 		grid.add_child(tile)
 		_plot_tiles.append(tile)
 
-	# Fila inferior: Camion de envio rapido + Boton grande de Acciones (>= 54px)
+	# Controles tactiles estilo arcade en el patio inferior (>= 54px)
 	var bottom_row := HBoxContainer.new()
 	bottom_row.add_theme_constant_override("separation", 8)
 	bottom_row.custom_minimum_size = Vector2(0, 56)
@@ -76,21 +60,13 @@ func _ready() -> void:
 	_truck_btn.pressed.connect(func() -> void: SimulationEngine.farm_send_to_plant())
 	bottom_row.add_child(_truck_btn)
 
-	_actions_btn = Button.new()
-	_actions_btn.text = "Acciones de Granja"
-	_actions_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_actions_btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_actions_btn.add_theme_font_size_override("font_size", 14)
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.16, 0.48, 0.28, 0.94)
-	st.border_color = Color(0.42, 0.82, 0.48)
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(10)
-	_actions_btn.add_theme_stylebox_override("normal", st)
-	_actions_btn.add_theme_stylebox_override("hover", st)
-	_actions_btn.add_theme_stylebox_override("pressed", st)
-	_actions_btn.pressed.connect(func() -> void: _open_plot_sheet(_selected_plot))
-	bottom_row.add_child(_actions_btn)
+	_additives_pill = _make_pill("Acelerado: OFF", Color(0.22, 0.44, 0.16, 0.94))
+	_additives_pill.pressed.connect(func() -> void: SimulationEngine.toggle_additives())
+	bottom_row.add_child(_additives_pill)
+
+	_feed_pill = _make_pill("+Alim -$%d" % int(SimConfig.FEED_PACK_COST), Color(0.76, 0.52, 0.12, 0.94))
+	_feed_pill.pressed.connect(func() -> void: SimulationEngine.buy_feed())
+	bottom_row.add_child(_feed_pill)
 
 
 func _draw() -> void:
@@ -98,17 +74,12 @@ func _draw() -> void:
 	var bg: Texture2D = ArtAssets.get_tex("farm_bg")
 	if bg != null:
 		ArtAssets.draw_tex_cover(self, bg, rect)
-		draw_rect(rect, Color(0.05, 0.07, 0.10, 0.42))
+		draw_rect(rect, Color(0.04, 0.06, 0.08, 0.24))
 	else:
-		draw_rect(rect, Color(0.12, 0.18, 0.14))
+		draw_rect(rect, Color(0.14, 0.22, 0.14))
 
 
 func refresh(s: GameState) -> void:
-	_feed_label.text = "Alimento: %.0f u" % s.feed_stock
-	_feed_label.modulate = Color(0.98, 0.40, 0.36) if s.feed_stock < 12.0 else Color(0.95, 0.98, 0.95)
-	_soil_label.text = "Suelo: %.0f%% | Acelerado: %s" % [s.soil_health, "ON" if s.use_additives else "OFF"]
-	_soil_label.modulate = Color(0.98, 0.48, 0.34) if s.soil_health < 45.0 else Color(0.76, 0.96, 0.56)
-
 	var has_pasture: bool = false
 	for item in s.farm_plots:
 		if str(item["type"]) == "pasture":
@@ -123,6 +94,10 @@ func refresh(s: GameState) -> void:
 	_truck_btn.is_loaded = has_pasture and has_free_belt
 	_truck_btn.disabled = (not has_pasture) or (not has_free_belt) or (s.money < SimConfig.FARM_SEND_PLANT_COST)
 	_truck_btn.queue_redraw()
+
+	_additives_pill.text = "Acelerado: ON" if s.use_additives else "Acelerado: OFF"
+	_style_pill(_additives_pill, Color(0.42, 0.72, 0.14, 0.96) if s.use_additives else Color(0.22, 0.30, 0.22, 0.92))
+	_feed_pill.disabled = s.money < SimConfig.FEED_PACK_COST
 
 	for i in range(mini(_plot_tiles.size(), s.farm_plots.size())):
 		var tile: PlotTile = _plot_tiles[i]
@@ -251,23 +226,45 @@ func _open_plot_sheet(idx: int) -> void:
 	)
 
 
+func _make_pill(txt: String, bg: Color) -> Button:
+	var btn := Button.new()
+	btn.text = txt
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	btn.add_theme_font_size_override("font_size", 12)
+	_style_pill(btn, bg)
+	return btn
+
+
+func _style_pill(btn: Button, bg: Color) -> void:
+	var st := StyleBoxFlat.new()
+	st.bg_color = bg
+	st.border_color = Color(0.98, 0.84, 0.22)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(12)
+	st.set_content_margin_all(6)
+	btn.add_theme_stylebox_override("normal", st)
+	btn.add_theme_stylebox_override("hover", st)
+	btn.add_theme_stylebox_override("pressed", st)
+
+
 class TruckButton extends Button:
 	var is_loaded: bool = false
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(126, 56)
+		custom_minimum_size = Vector2(138, 56)
 		flat = true
 
 	func _draw() -> void:
 		var rect := Rect2(Vector2.ZERO, size)
-		var bg: Color = Color(0.14, 0.18, 0.24, 0.86) if disabled else Color(0.20, 0.38, 0.56, 0.94)
+		var bg: Color = Color(0.14, 0.18, 0.24, 0.84) if disabled else Color(0.84, 0.14, 0.12, 0.94)
 		draw_rect(rect, bg)
 		var tex: Texture2D = ArtAssets.get_tex("truck_loaded" if is_loaded else "truck_empty")
-		ArtAssets.draw_tex_fit(self, tex, Rect2(6, 4, 58, size.y - 8), Color(0.5, 0.5, 0.55) if disabled else Color.WHITE)
+		ArtAssets.draw_tex_fit(self, tex, Rect2(6, 4, 60, size.y - 8), Color(0.5, 0.5, 0.55) if disabled else Color.WHITE)
 		var font: Font = ThemeDB.fallback_font
-		draw_string(font, Vector2(66, 24), "Enviar", HORIZONTAL_ALIGNMENT_LEFT, 58, 13, Color(0.96, 0.98, 1.0))
-		draw_string(font, Vector2(66, 42), "-$%d" % int(SimConfig.FARM_SEND_PLANT_COST), HORIZONTAL_ALIGNMENT_LEFT, 58, 12, Color(0.98, 0.86, 0.36))
-		draw_rect(rect.grow(-1), Color(0.36, 0.68, 0.92) if not disabled else Color(0.24, 0.28, 0.34), false, 1.5)
+		draw_string(font, Vector2(68, 24), "Enviar", HORIZONTAL_ALIGNMENT_LEFT, 64, 13, Color.WHITE)
+		draw_string(font, Vector2(68, 42), "-$%d" % int(SimConfig.FARM_SEND_PLANT_COST), HORIZONTAL_ALIGNMENT_LEFT, 64, 12, Color(1.0, 0.90, 0.34))
+		draw_rect(rect.grow(-1), Color(0.98, 0.84, 0.22) if not disabled else Color(0.32, 0.36, 0.42), false, 2.0)
 
 
 class PlotTile extends Button:
@@ -282,7 +279,7 @@ class PlotTile extends Button:
 	func _ready() -> void:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 118)
+		custom_minimum_size = Vector2(0, 140)
 		flat = true
 
 	func _process(delta: float) -> void:
@@ -293,23 +290,23 @@ class PlotTile extends Button:
 	func _draw() -> void:
 		var rect := Rect2(Vector2.ZERO, size)
 		var fert_t: float = clampf(fertility / 100.0, 0.0, 1.0)
-		draw_rect(rect, Color(0.08, 0.11, 0.15, 0.78), true)
+		draw_rect(rect, Color(0.08, 0.10, 0.12, 0.52), true)
 
-		var art_rect := Rect2(4, 4, size.x - 8, size.y - 30)
+		var art_rect := Rect2(4, 6, size.x - 8, size.y - 34)
 
 		if plot_type == "forest":
-			draw_rect(art_rect, Color(0.10, 0.28, 0.15, 0.85))
+			draw_rect(art_rect, Color(0.10, 0.30, 0.14, 0.80))
 			var cx: float = size.x * 0.5
 			var cy: float = size.y * 0.42
-			for ox in [-24.0, 0.0, 24.0]:
+			for ox in [-26.0, 0.0, 26.0]:
 				var oy: float = -6.0 if ox == 0.0 else 6.0
-				draw_rect(Rect2(cx + ox - 4, cy + oy + 8, 8, 14), Color(0.38, 0.24, 0.12))
+				draw_rect(Rect2(cx + ox - 4, cy + oy + 8, 8, 16), Color(0.38, 0.24, 0.12))
 				var tri := PackedVector2Array([
-					Vector2(cx + ox, cy + oy - 20),
-					Vector2(cx + ox - 16, cy + oy + 10),
-					Vector2(cx + ox + 16, cy + oy + 10),
+					Vector2(cx + ox, cy + oy - 22),
+					Vector2(cx + ox - 18, cy + oy + 10),
+					Vector2(cx + ox + 18, cy + oy + 10),
 				])
-				draw_colored_polygon(tri, Color(0.20, 0.56, 0.26))
+				draw_colored_polygon(tri, Color(0.20, 0.58, 0.26))
 		elif plot_type == "empty":
 			ArtAssets.draw_tex_fit(self, ArtAssets.get_tex("plot_empty"), art_rect)
 		elif plot_type == "crop":
@@ -318,17 +315,16 @@ class PlotTile extends Button:
 		elif plot_type == "dead":
 			ArtAssets.draw_tex_fit(self, ArtAssets.get_tex("plot_dead"), art_rect)
 		elif plot_type == "pasture":
-			ArtAssets.draw_tex_fit(self, ArtAssets.get_tex("plot_empty"), art_rect, Color(0.88, 0.92, 0.86))
+			ArtAssets.draw_tex_fit(self, ArtAssets.get_tex("plot_empty"), art_rect, Color(0.88, 0.94, 0.86))
 			var bob: float = sin(_anim_t + float(plot_index)) * 2.5
 			var cow_key: String = ("cow_sick_1" if (plot_index % 2 == 0) else "cow_sick_2") if (sick_cows or additives_on) else ("cow_healthy_1" if (plot_index % 2 == 0) else "cow_healthy_2")
-			var cow_rect := Rect2(art_rect.position.x + 12, art_rect.position.y + 4 + bob, art_rect.size.x - 24, art_rect.size.y - 6)
+			var cow_rect := Rect2(art_rect.position.x + 10, art_rect.position.y + 4 + bob, art_rect.size.x - 20, art_rect.size.y - 6)
 			ArtAssets.draw_tex_fit(self, ArtAssets.get_tex(cow_key), cow_rect)
 
-		# Barra de fertilidad
 		var bar_w: float = size.x - 16.0
-		draw_rect(Rect2(8, size.y - 24, bar_w, 6), Color(0.06, 0.08, 0.10, 0.90))
-		var bar_col: Color = Color(0.32, 0.84, 0.42) if fert_t > 0.5 else (Color(0.94, 0.74, 0.20) if fert_t > 0.25 else Color(0.94, 0.28, 0.24))
-		draw_rect(Rect2(8, size.y - 24, bar_w * fert_t, 6), bar_col)
+		draw_rect(Rect2(8, size.y - 26, bar_w, 6), Color(0.06, 0.08, 0.10, 0.90))
+		var bar_col: Color = Color(0.32, 0.86, 0.42) if fert_t > 0.5 else (Color(0.96, 0.76, 0.20) if fert_t > 0.25 else Color(0.96, 0.28, 0.24))
+		draw_rect(Rect2(8, size.y - 26, bar_w * fert_t, 6), bar_col)
 
 		var tag: String = "LIBRE"
 		if plot_type == "forest":
@@ -341,7 +337,8 @@ class PlotTile extends Button:
 			tag = "ARIDO!"
 
 		var font: Font = ThemeDB.fallback_font
-		draw_string(font, Vector2(6, size.y - 6), tag, HORIZONTAL_ALIGNMENT_CENTER, size.x - 12, 11, Color(0.98, 0.98, 1.0))
+		draw_rect(Rect2(4, size.y - 18, size.x - 8, 15), Color(0.48, 0.06, 0.06, 0.84))
+		draw_string(font, Vector2(6, size.y - 6), tag, HORIZONTAL_ALIGNMENT_CENTER, size.x - 12, 11, Color(1.0, 0.96, 0.80))
 
-		var border_col: Color = Color(0.98, 0.82, 0.25) if is_selected else Color(0.28, 0.34, 0.44, 0.85)
+		var border_col: Color = Color(1.0, 0.88, 0.22) if is_selected else Color(0.96, 0.82, 0.30, 0.45)
 		draw_rect(rect.grow(-1.5), border_col, false, 3.0 if is_selected else 1.5)

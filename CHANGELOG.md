@@ -4,6 +4,27 @@ Registro incremental de versiones del proyecto. Cada versión documenta qué se 
 
 ---
 
+## Versión 1.9 — Interfaz Arcade Clásica 2000s a Pantalla Completa y Dilemas Desactivados
+
+### Implementado (Nuevo)
+- **Layout clásico rojo/dorado a pantalla completa (`scenes/main/main.tscn` y `scenes/main/main.gd`):**
+  - Escenario 2D ilustrado ocupando ~80% de la pantalla vertical del iPhone, con controles flotantes respetando el Safe Area.
+  - **Pastilla superior flotante:** Barra compacta izquierda de Reputación/Riesgo + pastilla roja derecha con `Día X/30`, botón azul de Pausa/Play y botón verde de velocidad `1x/2x` (todos `>= 44×44 px`).
+  - **Barra inferior estilo arcade:** Botón azul `MENU`, **4 botones circulares grandes** con anillos dorados/rojos y badges `!` de alerta crítica (**Granja**, **Planta**, **Local**, **Corp**), franja de aviso contextual y barra carmesí con moneda `$`, dinero + tendencia y contadores vivos propios de cada estación.
+- **Interacción directa en pantalla completa para las 4 estaciones:**
+  - **Restaurante (`restaurant_world_2d.gd` + `restaurant_station.gd`):** Escena 2D a pantalla completa con empleados caminando en 4 direcciones y Y-sort real; toca directamente un empleado, un puesto libre `+ CONTRATAR`, el mostrador `PIDE AQUI` (precio) o `LIMPIAR`.
+  - **Granja (`farm_station.gd`):** 6 parcelas ilustradas a pantalla completa + camión ganadero, toggle `Acelerado` y compra rápida de alimento en el patio.
+  - **Planta (`plant_station.gd`):** Operario táctil sobre la cinta animada, caja empacada, 4 lotes grandes de carne fresca/contaminada y pastillas rápidas `Turbo` y `Limpieza QC`.
+  - **Corp HQ (`corporate_station.gd`):** Oficina ejecutiva a pantalla completa con 4 departamentos táctiles translúcidos y medidor de presión de inspección.
+- **Dilemas emergentes tipo *Tropico* desactivados (`SimConfig.ENABLE_DILEMMAS = false`):**
+  - Se deshabilitó la aparición de ventanas emergentes de decisiones de asesores durante la partida sin eliminar `DilemmaData`/`DilemmaManager` ni `mission_01.json`, dejándolo listo para reactivarlo fácilmente en futuras versiones.
+
+### Aún pendiente
+- Reactivar dilemas/decisiones tipo *Tropico* cuando se decida retomarlos (`ENABLE_DILEMMAS = true`).
+- Fase 2 del sistema de personajes: extracción aditiva de poses extra (`walk`, `work`, `interact`, `carry`, `clean`, `alert`, `disabled`) desde las hojas fuente.
+
+---
+
 ## Versión 1.8 — Fase 1: Sistema de Personajes 2D, Animación, Movimiento 4D y Y-Sort
 
 ### Implementado (Nuevo)

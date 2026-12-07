@@ -1,13 +1,14 @@
 class_name PlantStation
 extends Control
-## Estacion 2 (v1.7): Fondo ilustrado de Planta + operario reactivo + carne fresca/contaminada y cajas.
+## Estacion 2 (v1.9): Planta de procesamiento a pantalla completa sobre plant_bg.jpg
+## con operario tactil, banda animada, 4 lotes y controles rapidos estilo arcade.
 
 signal sheet_requested(title: String, subtitle: String, actions: Array)
 
-var _stock_label: Label
 var _status_strip: PlantStatusStrip
 var _slot_tiles: Array = []
-var _actions_btn: Button
+var _turbo_pill: Button
+var _qc_pill: Button
 
 
 func _ready() -> void:
@@ -15,27 +16,24 @@ func _ready() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	clip_contents = true
 
-	var vbox := VBoxContainer.new()
-	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vbox.add_theme_constant_override("separation", 8)
-	add_child(vbox)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_top", 104)
+	margin.add_theme_constant_override("margin_left", 10)
+	margin.add_theme_constant_override("margin_right", 10)
+	margin.add_theme_constant_override("margin_bottom", 8)
+	add_child(margin)
 
-	# Encabezado con operario ilustrado + caja empacada + cinta
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	margin.add_child(vbox)
+
+	# Franja interactiva de operario + cinta + caja empacada (tocarla abre menu Planta)
 	_status_strip = PlantStatusStrip.new()
+	_status_strip.pressed.connect(func() -> void: _open_plant_sheet(-1))
 	vbox.add_child(_status_strip)
 
-	var info_panel := PanelContainer.new()
-	var ip_st := StyleBoxFlat.new()
-	ip_st.bg_color = Color(0.07, 0.09, 0.13, 0.84)
-	ip_st.set_corner_radius_all(8)
-	ip_st.set_content_margin_all(6)
-	info_panel.add_theme_stylebox_override("panel", ip_st)
-	vbox.add_child(info_panel)
-
-	_stock_label = Label.new()
-	_stock_label.add_theme_font_size_override("font_size", 13)
-	info_panel.add_child(_stock_label)
-
+	# 4 Lotes de carne sobre la banda
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -52,21 +50,19 @@ func _ready() -> void:
 		grid.add_child(tile)
 		_slot_tiles.append(tile)
 
-	_actions_btn = Button.new()
-	_actions_btn.text = "Acciones de Planta (Acelerar, Limpieza QC, Descartar)"
-	_actions_btn.custom_minimum_size = Vector2(0, 52)
-	_actions_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_actions_btn.add_theme_font_size_override("font_size", 14)
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.22, 0.38, 0.60, 0.94)
-	st.border_color = Color(0.45, 0.72, 0.96)
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(10)
-	_actions_btn.add_theme_stylebox_override("normal", st)
-	_actions_btn.add_theme_stylebox_override("hover", st)
-	_actions_btn.add_theme_stylebox_override("pressed", st)
-	_actions_btn.pressed.connect(func() -> void: _open_plant_sheet(-1))
-	vbox.add_child(_actions_btn)
+	# Controles rapidos inferiores (>= 52px)
+	var bottom_row := HBoxContainer.new()
+	bottom_row.add_theme_constant_override("separation", 8)
+	bottom_row.custom_minimum_size = Vector2(0, 54)
+	vbox.add_child(bottom_row)
+
+	_turbo_pill = _make_pill("Linea: NORMAL", Color(0.24, 0.36, 0.56, 0.94))
+	_turbo_pill.pressed.connect(func() -> void: SimulationEngine.toggle_plant_turbo())
+	bottom_row.add_child(_turbo_pill)
+
+	_qc_pill = _make_pill("Limpieza QC -$%d" % int(SimConfig.PLANT_QC_CLEAN_COST), Color(0.16, 0.54, 0.52, 0.94))
+	_qc_pill.pressed.connect(func() -> void: SimulationEngine.plant_run_qc_clean())
+	bottom_row.add_child(_qc_pill)
 
 
 func _draw() -> void:
@@ -74,7 +70,7 @@ func _draw() -> void:
 	var bg: Texture2D = ArtAssets.get_tex("plant_bg")
 	if bg != null:
 		ArtAssets.draw_tex_cover(self, bg, rect)
-		draw_rect(rect, Color(0.05, 0.07, 0.10, 0.50))
+		draw_rect(rect, Color(0.04, 0.06, 0.09, 0.32))
 	else:
 		draw_rect(rect, Color(0.14, 0.16, 0.20))
 
@@ -92,14 +88,14 @@ func _on_slot_tapped(idx: int) -> void:
 
 func refresh(s: GameState) -> void:
 	var sick_n: int = s.count_sick_slots()
-	_stock_label.text = "Combos listos: %.0f  |  Banda: %s  |  Contaminados: %d" % [
-		s.processed_units, "TURBO" if s.plant_turbo else "NORMAL", sick_n
-	]
-	_stock_label.modulate = Color(0.98, 0.44, 0.38) if sick_n > 0 else Color(0.94, 0.96, 0.99)
 	_status_strip.turbo_mode = s.plant_turbo
 	_status_strip.alert_mode = (sick_n > 0) or s.plant_turbo or (s.sanitary_risk >= 60.0)
 	_status_strip.packed_units = int(floorf(s.processed_units))
 	_status_strip.queue_redraw()
+
+	_turbo_pill.text = "Linea: TURBO (x2)" if s.plant_turbo else "Linea: NORMAL"
+	_style_pill(_turbo_pill, Color(0.82, 0.32, 0.12, 0.96) if s.plant_turbo else Color(0.24, 0.36, 0.56, 0.94))
+	_qc_pill.disabled = s.money < SimConfig.PLANT_QC_CLEAN_COST
 
 	for i in range(mini(_slot_tiles.size(), s.plant_slots.size())):
 		var tile: BeltSlotTile = _slot_tiles[i]
@@ -179,20 +175,43 @@ func _open_plant_sheet(focus_slot: int) -> void:
 
 	sheet_requested.emit(
 		"Planta de Procesamiento",
-		"Combos listos: %.0f | Lotes enfermos: %d" % [s.processed_units, s.count_sick_slots()],
+		"Combos listos: %.0f | Lotes contaminados: %d" % [s.processed_units, s.count_sick_slots()],
 		actions
 	)
 
 
-class PlantStatusStrip extends Control:
+func _make_pill(txt: String, bg: Color) -> Button:
+	var btn := Button.new()
+	btn.text = txt
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	btn.add_theme_font_size_override("font_size", 13)
+	_style_pill(btn, bg)
+	return btn
+
+
+func _style_pill(btn: Button, bg: Color) -> void:
+	var st := StyleBoxFlat.new()
+	st.bg_color = bg
+	st.border_color = Color(0.98, 0.84, 0.22)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(12)
+	st.set_content_margin_all(6)
+	btn.add_theme_stylebox_override("normal", st)
+	btn.add_theme_stylebox_override("hover", st)
+	btn.add_theme_stylebox_override("pressed", st)
+
+
+class PlantStatusStrip extends Button:
 	var turbo_mode: bool = false
 	var alert_mode: bool = false
 	var packed_units: int = 0
 	var _offset: float = 0.0
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(0, 72)
+		custom_minimum_size = Vector2(0, 96)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		flat = true
 
 	func _process(delta: float) -> void:
 		var spd: float = 115.0 if turbo_mode else 46.0
@@ -200,24 +219,24 @@ class PlantStatusStrip extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.10, 0.14, 0.82))
-		# Banda animada al centro
-		var belt_rect := Rect2(80, size.y * 0.5 - 12, size.x - 160, 24)
-		draw_rect(belt_rect, Color(0.18, 0.21, 0.28))
+		var rect := Rect2(Vector2.ZERO, size)
+		draw_rect(rect, Color(0.08, 0.10, 0.14, 0.72))
+		var belt_rect := Rect2(92, size.y * 0.5 - 14, size.x - 184, 28)
+		draw_rect(belt_rect, Color(0.18, 0.22, 0.28))
 		var x: float = belt_rect.position.x + _offset
-		var chevron_col: Color = Color(0.96, 0.56, 0.20) if turbo_mode else Color(0.46, 0.62, 0.84)
+		var chevron_col: Color = Color(0.98, 0.56, 0.18) if turbo_mode else Color(0.46, 0.66, 0.90)
 		while x < belt_rect.end.x - 10.0:
-			draw_line(Vector2(x, belt_rect.position.y + 4), Vector2(x + 9, belt_rect.get_center().y), chevron_col, 2.5)
-			draw_line(Vector2(x + 9, belt_rect.get_center().y), Vector2(x, belt_rect.end.y - 4), chevron_col, 2.5)
+			draw_line(Vector2(x, belt_rect.position.y + 4), Vector2(x + 10, belt_rect.get_center().y), chevron_col, 2.5)
+			draw_line(Vector2(x + 10, belt_rect.get_center().y), Vector2(x, belt_rect.end.y - 4), chevron_col, 2.5)
 			x += 28.0
 
-		# Operario a la izquierda
 		var op_tex: Texture2D = ArtAssets.get_tex("operator_alert" if alert_mode else "operator_normal")
-		ArtAssets.draw_tex_fit(self, op_tex, Rect2(8, 4, 66, size.y - 8))
+		ArtAssets.draw_tex_fit(self, op_tex, Rect2(8, 4, 80, size.y - 8))
 
-		# Caja empacada a la derecha
 		var box_tex: Texture2D = ArtAssets.get_tex("box_packed")
-		ArtAssets.draw_tex_fit(self, box_tex, Rect2(size.x - 74, 4, 66, size.y - 8))
+		ArtAssets.draw_tex_fit(self, box_tex, Rect2(size.x - 88, 4, 80, size.y - 8))
+		draw_string(ThemeDB.fallback_font, Vector2(size.x - 88, size.y - 6), "%d u" % packed_units, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 11, Color(1.0, 0.92, 0.36))
+		draw_rect(rect.grow(-1), Color(0.98, 0.84, 0.22, 0.70), false, 2.0)
 
 
 class BeltSlotTile extends Button:
@@ -228,7 +247,7 @@ class BeltSlotTile extends Button:
 	func _ready() -> void:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 122)
+		custom_minimum_size = Vector2(0, 148)
 		flat = true
 
 	func _process(delta: float) -> void:
@@ -238,24 +257,26 @@ class BeltSlotTile extends Button:
 
 	func _draw() -> void:
 		var rect := Rect2(Vector2.ZERO, size)
-		var art_rect := Rect2(12, 8, size.x - 24, size.y - 34)
+		var art_rect := Rect2(14, 10, size.x - 28, size.y - 38)
 		var font: Font = ThemeDB.fallback_font
 
 		if slot_state == "empty":
-			draw_rect(rect, Color(0.09, 0.11, 0.15, 0.72))
-			draw_rect(rect.grow(-6), Color(0.28, 0.34, 0.44, 0.8), false, 2.0)
-			draw_string(font, Vector2(8, size.y * 0.54), "BANDA LIBRE", HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 13, Color(0.60, 0.66, 0.76))
+			draw_rect(rect, Color(0.08, 0.10, 0.14, 0.56))
+			draw_rect(rect.grow(-6), Color(0.45, 0.52, 0.64, 0.65), false, 2.0)
+			draw_string(font, Vector2(8, size.y * 0.54), "BANDA LIBRE", HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 13, Color(0.75, 0.80, 0.88))
 			return
 
 		if slot_state == "healthy":
-			draw_rect(rect, Color(0.10, 0.26, 0.18, 0.86))
+			draw_rect(rect, Color(0.10, 0.30, 0.18, 0.80))
 			ArtAssets.draw_tex_fit(self, ArtAssets.get_tex("meat_fresh"), art_rect)
-			draw_string(font, Vector2(8, size.y - 10), "CARNE FRESCA - Toca +%d" % int(SimConfig.HEALTHY_BATCH_BURGERS), HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 12, Color(0.88, 0.99, 0.90))
-			draw_rect(rect.grow(-2), Color(0.32, 0.80, 0.50), false, 2.5)
+			draw_rect(Rect2(6, size.y - 24, size.x - 12, 18), Color(0.10, 0.44, 0.22, 0.90))
+			draw_string(font, Vector2(8, size.y - 11), "FRESCA - Toca +%d" % int(SimConfig.HEALTHY_BATCH_BURGERS), HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 12, Color.WHITE)
+			draw_rect(rect.grow(-2), Color(0.32, 0.86, 0.50), false, 2.5)
 		else:
 			var flash: float = 0.5 + 0.5 * sin(_t)
-			var bg: Color = Color(0.38, 0.10, 0.12, 0.88).lerp(Color(0.62, 0.14, 0.16, 0.94), flash)
+			var bg: Color = Color(0.46, 0.08, 0.10, 0.86).lerp(Color(0.72, 0.12, 0.14, 0.94), flash)
 			draw_rect(rect, bg)
 			ArtAssets.draw_tex_fit(self, ArtAssets.get_tex("meat_contaminated"), art_rect)
-			draw_string(font, Vector2(8, size.y - 10), "CONTAMINADO! TOCA", HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 12, Color(1.0, 0.92, 0.70))
-			draw_rect(rect.grow(-2), Color(0.98, 0.34, 0.28), false, 3.5)
+			draw_rect(Rect2(6, size.y - 24, size.x - 12, 18), Color(0.68, 0.08, 0.08, 0.95))
+			draw_string(font, Vector2(8, size.y - 11), "CONTAMINADO! TOCA", HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 12, Color(1.0, 0.94, 0.50))
+			draw_rect(rect.grow(-2), Color(1.0, 0.84, 0.22), false, 3.5)
