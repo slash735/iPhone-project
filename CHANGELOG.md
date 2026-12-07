@@ -4,6 +4,30 @@ Registro incremental de versiones del proyecto. Cada versión documenta qué se 
 
 ---
 
+## Versión 1.8 — Fase 1: Sistema de Personajes 2D, Animación, Movimiento 4D y Y-Sort
+
+### Implementado (Nuevo)
+- **Máquina de estados y animación reutilizable (`core/characters/`):**
+  - `core/characters/character_state_machine.gd`: 7 estados (`idle`, `walk`, `work`, `interact`, `carry`, `alert`, `disabled`), direcciones cardinales en 4 sentidos (`down`, `up`, `left`, `right`), reglas de prioridad y bloqueo automático de movimiento durante interacciones críticas (`INTERACT` / `WORK` bloqueante) y `DISABLED`.
+  - `core/characters/character_sprite_library.gd`: Generador cacheado de `SpriteFrames` conectado a los assets existentes en `ArtAssets` sin renombrar, reemplazar ni eliminar ningún asset.
+  - `core/characters/character_animator.gd`: Controlador de `AnimatedSprite2D` con pivote alineado a los pies (`y = 0`), escala normalizada por altura objetivo, fallback de nombres por dirección, preservación de `(frame, frame_progress)` al cambiar de dirección sin reinicios innecesarios, sombra de piso y animación secundaria caricaturesca estilo años 2000 (squash & stretch, paso rítmico, emotes `!`/`Zzz` y bandeja en `CARRY`).
+- **Movimiento 4D, colisiones, profundidad Y y puntos de interacción (`scenes/characters/` y `scenes/world/`):**
+  - `scenes/characters/character_controller_2d.gd`: `CharacterBody2D` con movimiento en 4 direcciones (soporta teclado WASD/flechas y navegación por toque/waypoints), colisiones contra props y bordes, ejecución de interacciones bloqueantes y sincronización con `SimulationEngine` (pausa `0x`, velocidad `2x` y dilemas).
+  - `scenes/world/interaction_point.gd`: `Area2D` reutilizable con reserva de ocupación, estado objetivo, dirección de mirada, duración y bloqueo de movimiento.
+  - `scenes/world/depth_prop_2d.gd`: `StaticBody2D` con origen en su base `Y` (mostrador y barandal) para ordenamiento por profundidad (`y_sort_enabled`).
+- **Escenario piloto integrado (`scenes/stations/restaurant_world_2d.gd`):**
+  - Mundo 2D `Node2D` con `y_sort_enabled = true` embebido en el Restaurante: mostrador central, barandal de fila, puntos `grill`, `register`, `pickup`, `clean` y `queue_0..2`, 3 empleados y clientes moviéndose en 4 direcciones (rodeando el mostrador para pasar delante y detrás con Y-sort real), más control táctil tocando el piso o puestos.
+
+### Modificado respecto a v1.7
+- `scenes/stations/restaurant_station.gd`: Sustituido el diorama estático por `RestaurantWorld2D` manteniendo intactos los puestos de empleados, Bottom Sheets y lógica de Misión 1.
+- `core/sim_config.gd` y `project.godot`: Versión `1.8`, constantes de velocidad/altura normalizada de personajes y acciones de entrada (`move_up`, `move_down`, `move_left`, `move_right`, `interact`).
+
+### Aún pendiente (Fases 2 y 3)
+- **Fase 2:** Extracción aditiva de las poses extra en hojas fuente (`walk`, `work`, `interact`, `carry`, `clean`, `alert`, `disabled`) para ciclos multi-frame dedicados.
+- **Fase 3:** Extensión de `CharacterController2D`, `InteractionPoint` y `DepthProp2D` a Granja, Planta y Corporativo.
+
+---
+
 ## Versión 1.7 — Integración de Arte 2D Ilustrado Completo + Cache-Busting Safari iOS
 
 ### Implementado (Nuevo)

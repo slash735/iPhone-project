@@ -1,13 +1,18 @@
 class_name SimConfig
 extends RefCounted
-## Constantes centralizadas de balance y parametros de BurgerCorp (v1.7).
+## Constantes centralizadas de balance y parametros de BurgerCorp (v1.8).
 
 const APP_NAME: String = "BurgerCorp"
-const APP_VERSION: String = "1.7"
+const APP_VERSION: String = "1.8"
 const DEFAULT_MISSION_PATH: String = "res://data/missions/mission_01.json"
 
 # --- Reloj ---
 const BASE_TICK_SECONDS: float = 2.0
+
+# --- Personajes 2D (Movimiento y Escala Normalizada) ---
+const CHAR_DEFAULT_SPEED: float = 78.0
+const CHAR_CUSTOMER_SPEED: float = 62.0
+const CHAR_TARGET_HEIGHT: float = 68.0
 
 # --- Valores iniciales ---
 const START_MONEY: float = 2500.0

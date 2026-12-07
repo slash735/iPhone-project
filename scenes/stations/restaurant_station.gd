@@ -1,10 +1,10 @@
 class_name RestaurantStation
 extends VBoxContainer
-## Estacion 3 (v1.7): Fondo ilustrado del Restaurante + clientes expresivos + empleados reales.
+## Estacion 3 (v1.8): Escenario 2D con Y-sorting, puntos de interaccion y personajes animados en 4 direcciones.
 
 signal sheet_requested(title: String, subtitle: String, actions: Array)
 
-var _diorama: RestaurantDiorama
+var _world: RestaurantWorld2D
 var _worker_tiles: Array = []
 var _price_btn: Button
 var _actions_btn: Button
@@ -15,8 +15,8 @@ func _ready() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 8)
 
-	_diorama = RestaurantDiorama.new()
-	add_child(_diorama)
+	_world = RestaurantWorld2D.new()
+	add_child(_world)
 
 	var staff_row := HBoxContainer.new()
 	staff_row.add_theme_constant_override("separation", 8)
@@ -46,12 +46,7 @@ func _ready() -> void:
 
 
 func refresh(s: GameState) -> void:
-	_diorama.burgers_ready = int(floorf(s.processed_units))
-	_diorama.queue_count = s.queue_count
-	_diorama.satisfaction = s.satisfaction
-	_diorama.last_sales = s.last_sales
-	_diorama.last_demand = s.last_demand
-	_diorama.queue_redraw()
+	_world.sync_from_state(s)
 
 	_price_btn.text = "Precio: $%.2f" % s.menu_price
 
@@ -193,52 +188,6 @@ func _make_btn(txt: String, bg: Color) -> Button:
 	btn.add_theme_stylebox_override("hover", st)
 	btn.add_theme_stylebox_override("pressed", st)
 	return btn
-
-
-class RestaurantDiorama extends Control:
-	var burgers_ready: int = 20
-	var queue_count: int = 3
-	var satisfaction: float = 70.0
-	var last_sales: int = 0
-	var last_demand: int = 0
-	var _t: float = 0.0
-
-	func _ready() -> void:
-		custom_minimum_size = Vector2(0, 178)
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		clip_contents = true
-
-	func _process(delta: float) -> void:
-		_t += delta * 2.8
-		queue_redraw()
-
-	func _draw() -> void:
-		var rect := Rect2(Vector2.ZERO, size)
-		var bg: Texture2D = ArtAssets.get_tex("restaurant_bg")
-		if bg != null:
-			ArtAssets.draw_tex_cover(self, bg, rect)
-			draw_rect(rect, Color(0.05, 0.06, 0.09, 0.26))
-		else:
-			draw_rect(rect, Color(0.16, 0.14, 0.18))
-
-		# Clientes ilustrados en fila frente al mostrador
-		var shown: int = clampi(int(ceilf(float(queue_count) * 0.65)), 1, 6)
-		var mood_prefix: String = "customer_happy_" if satisfaction >= 60.0 else ("customer_waiting_" if satisfaction >= 38.0 else "customer_angry_")
-		var slot_w: float = (size.x - 24.0) / float(maxi(1, shown))
-		for c in range(shown):
-			var tex_key: String = "%s%d" % [mood_prefix, (c % 2) + 1]
-			var bob: float = sin(_t + float(c) * 1.1) * 3.0
-			var cx: float = 12.0 + float(c) * slot_w
-			var c_rect := Rect2(cx, size.y - 104.0 + bob, minf(76.0, slot_w), 98.0)
-			ArtAssets.draw_tex_fit(self, ArtAssets.get_tex(tex_key), c_rect)
-
-		# Cinta superior oscura legible con resumen de parrilla y ventas
-		draw_rect(Rect2(0, 0, size.x, 26), Color(0.06, 0.08, 0.12, 0.84))
-		var font: Font = ThemeDB.fallback_font
-		draw_string(font, Vector2(10, 18), "Combos: %d  |  Ventas: %d/%d  |  Satisfaccion: %.0f%%" % [
-			burgers_ready, last_sales, last_demand, satisfaction
-		], HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 12, Color(0.98, 0.96, 0.90))
-		draw_rect(rect.grow(-1), Color(0.26, 0.30, 0.38), false, 1.5)
 
 
 class WorkerTile extends Button:
