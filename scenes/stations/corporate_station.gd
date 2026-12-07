@@ -1,6 +1,7 @@
 class_name CorporateStation
 extends Control
-## Estacion 4 (v1.7): Fondo ilustrado de Oficina HQ + tarjetas de Marketing, PR y Lobbying.
+## Estacion 4 (v1.9): Oficina HQ a pantalla completa sobre corporate_bg.jpg
+## con 4 departamentos tactiles translucidos y termometro de inspeccion.
 
 signal sheet_requested(title: String, subtitle: String, actions: Array)
 
@@ -11,7 +12,6 @@ var _mkt_tile: CorpDeskTile
 var _pr_tile: CorpDeskTile
 var _lobby_tile: CorpDeskTile
 var _audit_tile: CorpDeskTile
-var _actions_btn: Button
 
 
 func _ready() -> void:
@@ -19,15 +19,25 @@ func _ready() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	clip_contents = true
 
-	var vbox := VBoxContainer.new()
-	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vbox.add_theme_constant_override("separation", 8)
-	add_child(vbox)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_top", 104)
+	margin.add_theme_constant_override("margin_left", 10)
+	margin.add_theme_constant_override("margin_right", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
+	add_child(margin)
 
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	margin.add_child(vbox)
+
+	# Panel compacto superior de balance financiero + presion sanitaria
 	var top_panel := PanelContainer.new()
 	var top_st := StyleBoxFlat.new()
-	top_st.bg_color = Color(0.07, 0.09, 0.13, 0.84)
-	top_st.set_corner_radius_all(8)
+	top_st.bg_color = Color(0.48, 0.06, 0.06, 0.86)
+	top_st.border_color = Color(0.98, 0.84, 0.22)
+	top_st.set_border_width_all(2)
+	top_st.set_corner_radius_all(12)
 	top_st.set_content_margin_all(8)
 	top_panel.add_theme_stylebox_override("panel", top_st)
 	vbox.add_child(top_panel)
@@ -38,7 +48,7 @@ func _ready() -> void:
 
 	_finance_label = Label.new()
 	_finance_label.add_theme_font_size_override("font_size", 13)
-	_finance_label.modulate = Color(0.90, 0.94, 0.98)
+	_finance_label.modulate = Color(1.0, 0.96, 0.86)
 	top_box.add_child(_finance_label)
 
 	var heat_row := HBoxContainer.new()
@@ -48,7 +58,7 @@ func _ready() -> void:
 	h_title.text = "Presion de Inspeccion Sanitaria"
 	h_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h_title.add_theme_font_size_override("font_size", 12)
-	h_title.modulate = Color(0.98, 0.74, 0.44)
+	h_title.modulate = Color(1.0, 0.86, 0.36)
 	heat_row.add_child(h_title)
 
 	_heat_label = Label.new()
@@ -61,15 +71,16 @@ func _ready() -> void:
 	_heat_bar.show_percentage = false
 	_heat_bar.custom_minimum_size = Vector2(0, 12)
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.08, 0.10, 0.14)
-	bg.set_corner_radius_all(4)
+	bg.bg_color = Color(0.24, 0.04, 0.04)
+	bg.set_corner_radius_all(5)
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.94, 0.46, 0.18)
-	fill.set_corner_radius_all(4)
+	fill.bg_color = Color(0.98, 0.64, 0.16)
+	fill.set_corner_radius_all(5)
 	_heat_bar.add_theme_stylebox_override("background", bg)
 	_heat_bar.add_theme_stylebox_override("fill", fill)
 	top_box.add_child(_heat_bar)
 
+	# 2x2 Departamentos interactivos sobre la oficina ejecutiva
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -78,43 +89,27 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 10)
 	vbox.add_child(grid)
 
-	_mkt_tile = _create_tile("megaphone", Color(0.24, 0.60, 0.94), "Marketing", "$60/dia | +Demanda")
+	_mkt_tile = _create_tile("megaphone", Color(0.22, 0.62, 0.96), "Marketing", "$60/dia | +Demanda")
 	_mkt_tile.pressed.connect(_open_corp_sheet)
 	grid.add_child(_mkt_tile)
 
-	_pr_tile = _create_tile("handshake", Color(0.32, 0.80, 0.46), "Relaciones Publicas", "-$%d | +%.0f%% Rep" % [
+	_pr_tile = _create_tile("handshake", Color(0.26, 0.82, 0.44), "Relaciones Publicas", "-$%d | +%.0f%% Rep" % [
 		int(SimConfig.GREENWASH_COST), SimConfig.GREENWASH_REP_GAIN
 	])
 	_pr_tile.pressed.connect(_open_corp_sheet)
 	grid.add_child(_pr_tile)
 
-	_lobby_tile = _create_tile("briefcase", Color(0.88, 0.48, 0.20), "Lobbying", "-$%d | -%.0f%% Presion" % [
+	_lobby_tile = _create_tile("briefcase", Color(0.94, 0.50, 0.18), "Lobbying", "-$%d | -%.0f%% Presion" % [
 		int(SimConfig.LOBBY_BRIBE_COST), SimConfig.LOBBY_HEAT_RELIEF
 	])
 	_lobby_tile.pressed.connect(_open_corp_sheet)
 	grid.add_child(_lobby_tile)
 
-	_audit_tile = _create_tile("soap", Color(0.26, 0.78, 0.72), "Auditoria Global", "-$%d | -%.0f%% Riesgo" % [
+	_audit_tile = _create_tile("soap", Color(0.24, 0.80, 0.74), "Auditoria Global", "-$%d | -%.0f%% Riesgo" % [
 		int(SimConfig.SANITARY_AUDIT_COST), SimConfig.SANITARY_AUDIT_RISK_RELIEF
 	])
 	_audit_tile.pressed.connect(_open_corp_sheet)
 	grid.add_child(_audit_tile)
-
-	_actions_btn = Button.new()
-	_actions_btn.text = "Acciones Corporativas (Marketing, PR, Lobbying)"
-	_actions_btn.custom_minimum_size = Vector2(0, 52)
-	_actions_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_actions_btn.add_theme_font_size_override("font_size", 14)
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.28, 0.26, 0.56, 0.94)
-	st.border_color = Color(0.62, 0.56, 0.94)
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(10)
-	_actions_btn.add_theme_stylebox_override("normal", st)
-	_actions_btn.add_theme_stylebox_override("hover", st)
-	_actions_btn.add_theme_stylebox_override("pressed", st)
-	_actions_btn.pressed.connect(_open_corp_sheet)
-	vbox.add_child(_actions_btn)
 
 
 func _draw() -> void:
@@ -122,9 +117,9 @@ func _draw() -> void:
 	var bg: Texture2D = ArtAssets.get_tex("corporate_bg")
 	if bg != null:
 		ArtAssets.draw_tex_cover(self, bg, rect)
-		draw_rect(rect, Color(0.05, 0.06, 0.10, 0.45))
+		draw_rect(rect, Color(0.05, 0.05, 0.08, 0.24))
 	else:
-		draw_rect(rect, Color(0.12, 0.13, 0.18))
+		draw_rect(rect, Color(0.16, 0.12, 0.12))
 
 
 func _create_tile(icon_key: String, accent: Color, title_s: String, sub_s: String) -> CorpDeskTile:
@@ -215,30 +210,31 @@ class CorpDeskTile extends Button:
 	func _ready() -> void:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 120)
+		custom_minimum_size = Vector2(0, 148)
 		flat = true
 
 		_icon = IconBadge.new()
-		_icon.custom_minimum_size = Vector2(44, 44)
+		_icon.custom_minimum_size = Vector2(50, 50)
 		_icon.icon_name = icon_key
 		_icon.icon_color = accent
 		_icon.show_bg = true
-		_icon.bg_color = Color(0.10, 0.12, 0.17)
+		_icon.bg_color = Color(0.10, 0.08, 0.10, 0.90)
 		_icon.anchor_left = 0.5
 		_icon.anchor_right = 0.5
-		_icon.anchor_top = 0.34
-		_icon.anchor_bottom = 0.34
-		_icon.offset_left = -22
-		_icon.offset_right = 22
-		_icon.offset_top = -22
-		_icon.offset_bottom = 22
+		_icon.anchor_top = 0.36
+		_icon.anchor_bottom = 0.36
+		_icon.offset_left = -25
+		_icon.offset_right = 25
+		_icon.offset_top = -25
+		_icon.offset_bottom = 25
 		add_child(_icon)
 
 	func _draw() -> void:
 		var rect := Rect2(Vector2.ZERO, size)
-		var bg: Color = Color(accent.r * 0.45, accent.g * 0.45, accent.b * 0.45, 0.88) if is_active else Color(0.09, 0.11, 0.16, 0.82)
+		var bg: Color = Color(accent.r * 0.42, accent.g * 0.42, accent.b * 0.42, 0.80) if is_active else Color(0.10, 0.08, 0.12, 0.62)
 		draw_rect(rect, bg)
 		var font: Font = ThemeDB.fallback_font
-		draw_string(font, Vector2(8, size.y - 30), title_txt, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 13, Color(0.96, 0.97, 1.0))
-		draw_string(font, Vector2(8, size.y - 12), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 11, Color(0.80, 0.86, 0.94))
-		draw_rect(rect.grow(-1.5), accent if is_active else Color(0.28, 0.34, 0.44), false, 3.0 if is_active else 1.5)
+		draw_rect(Rect2(6, size.y - 44, size.x - 12, 38), Color(0.46, 0.06, 0.06, 0.84))
+		draw_string(font, Vector2(8, size.y - 26), title_txt, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 13, Color.WHITE)
+		draw_string(font, Vector2(8, size.y - 10), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 11, Color(1.0, 0.92, 0.52))
+		draw_rect(rect.grow(-1.5), Color(1.0, 0.88, 0.22) if is_active else Color(0.98, 0.84, 0.22, 0.65), false, 3.0 if is_active else 2.0)

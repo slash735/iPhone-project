@@ -4,6 +4,51 @@ Registro incremental de versiones del proyecto. Cada versión documenta qué se 
 
 ---
 
+## Versión 1.9 — Interfaz Arcade Clásica 2000s a Pantalla Completa y Dilemas Desactivados
+
+### Implementado (Nuevo)
+- **Layout clásico rojo/dorado a pantalla completa (`scenes/main/main.tscn` y `scenes/main/main.gd`):**
+  - Escenario 2D ilustrado ocupando ~80% de la pantalla vertical del iPhone, con controles flotantes respetando el Safe Area.
+  - **Pastilla superior flotante:** Barra compacta izquierda de Reputación/Riesgo + pastilla roja derecha con `Día X/30`, botón azul de Pausa/Play y botón verde de velocidad `1x/2x` (todos `>= 44×44 px`).
+  - **Barra inferior estilo arcade:** Botón azul `MENU`, **4 botones circulares grandes** con anillos dorados/rojos y badges `!` de alerta crítica (**Granja**, **Planta**, **Local**, **Corp**), franja de aviso contextual y barra carmesí con moneda `$`, dinero + tendencia y contadores vivos propios de cada estación.
+- **Interacción directa en pantalla completa para las 4 estaciones:**
+  - **Restaurante (`restaurant_world_2d.gd` + `restaurant_station.gd`):** Escena 2D a pantalla completa con empleados caminando en 4 direcciones y Y-sort real; toca directamente un empleado, un puesto libre `+ CONTRATAR`, el mostrador `PIDE AQUI` (precio) o `LIMPIAR`.
+  - **Granja (`farm_station.gd`):** 6 parcelas ilustradas a pantalla completa + camión ganadero, toggle `Acelerado` y compra rápida de alimento en el patio.
+  - **Planta (`plant_station.gd`):** Operario táctil sobre la cinta animada, caja empacada, 4 lotes grandes de carne fresca/contaminada y pastillas rápidas `Turbo` y `Limpieza QC`.
+  - **Corp HQ (`corporate_station.gd`):** Oficina ejecutiva a pantalla completa con 4 departamentos táctiles translúcidos y medidor de presión de inspección.
+- **Dilemas emergentes tipo *Tropico* desactivados (`SimConfig.ENABLE_DILEMMAS = false`):**
+  - Se deshabilitó la aparición de ventanas emergentes de decisiones de asesores durante la partida sin eliminar `DilemmaData`/`DilemmaManager` ni `mission_01.json`, dejándolo listo para reactivarlo fácilmente en futuras versiones.
+
+### Aún pendiente
+- Reactivar dilemas/decisiones tipo *Tropico* cuando se decida retomarlos (`ENABLE_DILEMMAS = true`).
+- Fase 2 del sistema de personajes: extracción aditiva de poses extra (`walk`, `work`, `interact`, `carry`, `clean`, `alert`, `disabled`) desde las hojas fuente.
+
+---
+
+## Versión 1.8 — Fase 1: Sistema de Personajes 2D, Animación, Movimiento 4D y Y-Sort
+
+### Implementado (Nuevo)
+- **Máquina de estados y animación reutilizable (`core/characters/`):**
+  - `core/characters/character_state_machine.gd`: 7 estados (`idle`, `walk`, `work`, `interact`, `carry`, `alert`, `disabled`), direcciones cardinales en 4 sentidos (`down`, `up`, `left`, `right`), reglas de prioridad y bloqueo automático de movimiento durante interacciones críticas (`INTERACT` / `WORK` bloqueante) y `DISABLED`.
+  - `core/characters/character_sprite_library.gd`: Generador cacheado de `SpriteFrames` conectado a los assets existentes en `ArtAssets` sin renombrar, reemplazar ni eliminar ningún asset.
+  - `core/characters/character_animator.gd`: Controlador de `AnimatedSprite2D` con pivote alineado a los pies (`y = 0`), escala normalizada por altura objetivo, fallback de nombres por dirección, preservación de `(frame, frame_progress)` al cambiar de dirección sin reinicios innecesarios, sombra de piso y animación secundaria caricaturesca estilo años 2000 (squash & stretch, paso rítmico, emotes `!`/`Zzz` y bandeja en `CARRY`).
+- **Movimiento 4D, colisiones, profundidad Y y puntos de interacción (`scenes/characters/` y `scenes/world/`):**
+  - `scenes/characters/character_controller_2d.gd`: `CharacterBody2D` con movimiento en 4 direcciones (soporta teclado WASD/flechas y navegación por toque/waypoints), colisiones contra props y bordes, ejecución de interacciones bloqueantes y sincronización con `SimulationEngine` (pausa `0x`, velocidad `2x` y dilemas).
+  - `scenes/world/interaction_point.gd`: `Area2D` reutilizable con reserva de ocupación, estado objetivo, dirección de mirada, duración y bloqueo de movimiento.
+  - `scenes/world/depth_prop_2d.gd`: `StaticBody2D` con origen en su base `Y` (mostrador y barandal) para ordenamiento por profundidad (`y_sort_enabled`).
+- **Escenario piloto integrado (`scenes/stations/restaurant_world_2d.gd`):**
+  - Mundo 2D `Node2D` con `y_sort_enabled = true` embebido en el Restaurante: mostrador central, barandal de fila, puntos `grill`, `register`, `pickup`, `clean` y `queue_0..2`, 3 empleados y clientes moviéndose en 4 direcciones (rodeando el mostrador para pasar delante y detrás con Y-sort real), más control táctil tocando el piso o puestos.
+
+### Modificado respecto a v1.7
+- `scenes/stations/restaurant_station.gd`: Sustituido el diorama estático por `RestaurantWorld2D` manteniendo intactos los puestos de empleados, Bottom Sheets y lógica de Misión 1.
+- `core/sim_config.gd` y `project.godot`: Versión `1.8`, constantes de velocidad/altura normalizada de personajes y acciones de entrada (`move_up`, `move_down`, `move_left`, `move_right`, `interact`).
+
+### Aún pendiente (Fases 2 y 3)
+- **Fase 2:** Extracción aditiva de las poses extra en hojas fuente (`walk`, `work`, `interact`, `carry`, `clean`, `alert`, `disabled`) para ciclos multi-frame dedicados.
+- **Fase 3:** Extensión de `CharacterController2D`, `InteractionPoint` y `DepthProp2D` a Granja, Planta y Corporativo.
+
+---
+
 ## Versión 1.7 — Integración de Arte 2D Ilustrado Completo + Cache-Busting Safari iOS
 
 ### Implementado (Nuevo)
